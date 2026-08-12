@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>프리스타일 스키 회전·플립 3D 비교</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #F1EFE8; color: #2C2C2A; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+  button { background: #fff; border: 1px solid #B4B2A9; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; color: #2C2C2A; }
+  button:hover { background: #F1EFE8; }
+  button.active { background: #E6F1FB; border-color: #378ADD; color: #0C447C; }
+  select, input[type=range] { padding: 6px 10px; }
+  select { border-radius: 8px; border: 1px solid #B4B2A9; font-size: 14px; }
+  #modeDesc, #grabDesc { font-size: 13px; color: #5F5E5A; margin-bottom: 8px; line-height: 1.6; max-width: 800px; }
+  #desc { font-size: 14px; color: #5F5E5A; margin-bottom: 10px; line-height: 1.6; max-width: 800px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px; color: #5F5E5A; margin-bottom: 10px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; margin-right: 4px; }
+  #c3d { border: 1px solid #B4B2A9; border-radius: 12px; overflow: hidden; line-height: 0; max-width: 900px; background: #fff; }
+  .controls { display: flex; align-items: center; gap: 12px; margin-top: 12px; max-width: 900px; }
+  input[type=range] { flex: 1; }
+  #rot { font-size: 13px; font-weight: 600; min-width: 110px; text-align: right; }
+  .rules { max-width: 900px; margin-top: 18px; display: grid; gap: 10px; }
+  .rules h2 { font-size: 16px; margin: 0 0 4px; }
+  .rules details { background: #fff; border: 1px solid #B4B2A9; border-radius: 8px; padding: 10px 12px; line-height: 1.55; }
+  .rules summary { cursor: pointer; font-weight: 600; }
+  .rules h3 { font-size: 14px; margin: 12px 0 4px; }
+  .rules p { margin: 8px 0; font-size: 13px; color: #44433F; }
+  .rules ul { margin: 6px 0 8px 18px; padding: 0; font-size: 13px; color: #44433F; }
+  .rules li { margin: 4px 0; }
+  .rules .note { color: #5F5E5A; font-size: 12px; }
+  footer { margin-top: 16px; font-size: 12px; color: #888780; }
+  #heightRow { display: none; }
+</style>
+</head>
+<body>
+<h1>프리스타일 스키 회전·플립 비교 — 슬로프스타일 / 하프파이프</h1>
+<div class="row">
+  <button id="m-kicker">빅에어/슬로프스타일 킥커</button>
+  <button id="m-pipe">하프파이프</button>
+  <button id="bigToggle" style="margin-left:auto;">전체화면 / 크게 보기</button>
+</div>
+<div id="modeDesc"></div>
+<div class="row" id="heightRow">
+  <label style="font-size:13px;color:#5F5E5A;">파이프 높이</label>
+  <input type="range" id="pipeHeight" min="0.6" max="1.6" step="0.1" value="1" style="max-width:200px;">
+  <span id="pipeHeightVal" style="font-size:13px;font-weight:600;">벽 7.5</span>
+</div>
+<div class="row" id="sideRow" style="display:none;">
+  <button id="side-left">왼쪽 벽에서 드롭인</button>
+  <button id="side-right">오른쪽 벽에서 드롭인</button>
+</div>
+<div class="row" id="pipeViewRow" style="display:none;">
+  <button id="pipeSlopeToggle">파이프 슬로프 경사 표시</button>
+  <button id="pipeNearToggle">가까운 벽 투명</button>
+  <button id="pipeFarToggle">반대쪽 벽 숨김</button>
+</div>
+<div class="row">
+  <button id="b-cork">콕 720</button>
+  <button id="b-rodeo">로데오 540</button>
+  <button id="b-misty">미스티 720</button>
+  <button id="b-bio">바이오 720</button>
+  <button id="b-flatflip">플랫플립 720</button>
+  <button id="b-dspin">D-스핀 720</button>
+  <button id="b-whiskey">위스키플립 180</button>
+  <button id="b-backflip">백플립</button>
+  <button id="b-frontflip">프론트플립</button>
+</div>
+<div class="row">
+  <label style="font-size:13px;color:#5F5E5A;">회전 크기</label>
+  <select id="spinSelect"></select>
+  <span id="spinDesc" style="font-size:13px;color:#5F5E5A;"></span>
+</div>
+<div class="row">
+  <label style="font-size:13px;color:#5F5E5A;">그랩 선택</label>
+  <select id="grabSelect"></select>
+</div>
+<div id="grabDesc"></div>
+<div id="desc"></div>
+<div class="legend">
+  <span><span class="swatch" style="background:#EF9F27;"></span>스키 팁(앞)</span>
+  <span><span class="swatch" style="background:#B5D4F4;border:1px solid #B4B2A9;"></span>스키어 정면</span>
+  <span>좌클릭 드래그: 회전 · 우클릭 드래그(또는 Shift+드래그): 이동 · 휠/핀치: 확대·축소</span>
+</div>
+<div id="c3d"></div>
+<div class="controls">
+  <button id="play" style="min-width:44px;">II</button>
+  <label style="font-size:13px;color:#5F5E5A;">속도</label>
+  <input type="range" id="spd" min="0.1" max="1.5" step="0.1" value="0.35">
+  <span id="rot">0°</span>
+  <button id="resetView" style="min-width:44px;" title="시점 초기화">⤾</button>
+</div>
+<section class="rules" aria-label="대회 규정과 채점 기준">
+  <h2>대회 포맷 · 채점 기준</h2>
+  <details open>
+    <summary>런 수와 반영 방식</summary>
+    <h3>SS / HP</h3>
+    <ul>
+      <li>월드컵 표준 포맷은 예선 best of 2, 준결승 best of 2, 결승 best of 2 또는 best of 3이다.</li>
+      <li>2 run 1 best는 두 번 중 최고 1개 런만 반영한다. 예선·준결승에서 흔하다.</li>
+      <li>3 run 1 best는 세 번 중 최고 1개 런만 반영한다. 일부 결승·올림픽식 운영에서 볼 수 있다.</li>
+    </ul>
+    <h3>BA</h3>
+    <ul>
+      <li>예선은 보통 best of 2로 최고 1개 점수를 본다.</li>
+      <li>준결승·결승은 2 best of 3가 표준이다. 3번 점프 중 서로 다른 2개 점프를 합산한다.</li>
+      <li>같은 타입의 기술을 반복하면 높은 1개만 카운트되고 낮은 반복 점수는 반영되지 않는다.</li>
+    </ul>
+    <p class="note">실제 런 수, 결승 인원, 준결승 유무는 대회 레벨·날씨·팀 캡틴 미팅 결정에 따라 달라질 수 있다.</p>
+  </details>
+  <details>
+    <summary>BA: Big Air 채점</summary>
+    <p>한 번의 큰 점프를 평가한다. 핵심은 난도 높은 기술을 크게, 깨끗하게, 확실히 착지하는 것이다.</p>
+    <ul>
+      <li>Overall Impression 0-100점으로 순위를 만든다.</li>
+      <li>TV/분석용 DEAL: Difficulty, Execution, Amplitude, Landing.</li>
+      <li>Difficulty: 회전수, 축, 스위치 진입, 그랩, 자연/비자연 방향, 기술의 희소성.</li>
+      <li>Execution: 공중 자세, 축 제어, 그랩 유지, 랜딩 전 준비, 불필요한 흔들림.</li>
+      <li>Amplitude: 도약 높이와 거리. 크기 자체보다 기술을 안정적으로 보여줄 만큼의 팝이 중요하다.</li>
+      <li>Landing: 정확한 발 밑 착지, 압력 흡수, 손짚기·버트체크·리버트·슬립 여부.</li>
+      <li>2 best of 3에서는 방향/타입 다양성이 매우 중요하다. 예: left/right, switch left/switch right, forward/switch flip.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>SS: Slopestyle 채점</summary>
+    <p>레일·박스·점프를 이어 타는 전체 런을 평가한다. 좋은 SS 런은 어려운 기술을 나열하는 것뿐 아니라 코스 전체를 설계하듯 사용한다.</p>
+    <ul>
+      <li>Overall Impression 또는 Section by Section(SBS) 방식이 쓰인다.</li>
+      <li>SBS에서는 Trick/Section 판정이 약 60%, Composition 판정이 약 40%로 권장된다.</li>
+      <li>Trick/Section: 각 레일·점프 섹션의 난도, 실행, 착지, 그랩, 방향을 평가한다.</li>
+      <li>Composition: 전체 라인 선택, 코스 사용, 다양성, 흐름, 리스크 배치, 반복 회피를 평가한다.</li>
+      <li>라인 난도는 단순히 큰 회전수만이 아니라 어려운 진입, 트랜스퍼, 레일 온/오프 회전, 좌우·스위치 다양성까지 포함한다.</li>
+      <li>크래시가 있으면 해당 섹션 이후 점수가 크게 제한되거나 0 처리될 수 있다.</li>
+    </ul>
+  </details>
+  <details open>
+    <summary>HP: Halfpipe 채점 상세</summary>
+    <p>HP는 한 벽에서 한 기술만 보는 종목이 아니다. 같은 파이프 안에서 진입, 팝, 공중기술, 랜딩, 다음 벽까지의 속도 보존이 모두 연결된다.</p>
+    <h3>기본 채점 구조</h3>
+    <ul>
+      <li>Overall Impression 0-100점으로 전체 런을 비교·랭킹한다.</li>
+      <li>FIS 핸드북의 HP 분석 축은 DAVE: Difficulty, Amplitude, Variety, Execution이다.</li>
+      <li>DAVE 점수는 방송/분석 그래픽용 성격이며, 실제 최종 점수는 심판의 Overall Impression이 중심이다.</li>
+    </ul>
+    <h3>D: Difficulty</h3>
+    <ul>
+      <li>회전수: 540, 720, 900, 1080, 1260, 1440처럼 큰 회전일수록 난도가 올라간다.</li>
+      <li>축: 콕, 더블콕, 로데오, 미스티, 플랫스핀, 위스키플립처럼 축이 복잡할수록 어렵다.</li>
+      <li>방향: left/right, switch left/switch right, alley-oop처럼 진행 방향을 거스르는 회전은 높은 가치를 받을 수 있다.</li>
+      <li>벽 맥락: 파이프는 진입 방향과 랜딩 방향이 반대라 SS보다 180도 더 도는 표기가 많다. 예: SS 360에 해당하는 감각이 HP에서는 540으로 읽힌다.</li>
+      <li>연속성: 어려운 기술을 하나만 하는 것보다, 여러 벽에서 난도와 방향을 유지하며 이어가는 쪽이 더 어렵다.</li>
+    </ul>
+    <h3>A: Amplitude</h3>
+    <ul>
+      <li>립 위로 얼마나 높게 나오는지와 파이프 아래 방향으로 얼마나 효율적으로 이동하는지를 본다.</li>
+      <li>첫 히트만 큰 것보다 마지막 히트까지 높이를 유지하는 런이 더 좋다.</li>
+      <li>좋은 amplitude는 강한 팝, 깨끗한 랜딩, 플랫 바텀에서의 속도 보존, 트랜지션을 타는 기술이 함께 있어야 유지된다.</li>
+      <li>높이가 크더라도 축이 무너지거나 랜딩이 불안하면 Execution에서 손해를 본다.</li>
+    </ul>
+    <h3>V: Variety</h3>
+    <ul>
+      <li>서로 다른 회전 방향, 서로 다른 축, 전진/스위치, alley-oop, 그랩 변화를 본다.</li>
+      <li>같은 벽에서 비슷한 기술을 반복하면 런 구성이 단조롭게 보인다.</li>
+      <li>좋은 HP 런은 좌우 벽을 오가며 기술 종류와 방향을 분산한다.</li>
+      <li>콕 계열만 반복하기보다 로데오·미스티·플랫스핀·위스키플립 등 축의 대비를 만들면 다양성이 올라간다.</li>
+    </ul>
+    <h3>E: Execution</h3>
+    <ul>
+      <li>테이크오프: 립에서 밀어내는 타이밍, 상체가 뒤로 빠지지 않는지, 스키가 진행 방향에 맞는지.</li>
+      <li>공중 자세: 축이 의도한 대로 유지되는지, 그랩이 명확한지, 회전이 급하게 풀리지 않는지.</li>
+      <li>랜딩: 트랜지션에 맞춰 발밑으로 받고, 손짚기·버트체크·리버트·테일/노즈 과회전 없이 다음 벽으로 이어가는지.</li>
+      <li>라인: 플랫 바텀에서 속도를 죽이지 않고, 다음 히트까지 중심과 엣지를 회복하는지.</li>
+      <li>스위치: 랜딩이 뒤로 되는 기술은 가능하지만, 의도된 스위치 라이딩처럼 안정적으로 빠져나가야 한다.</li>
+    </ul>
+    <h3>심판이 좋은 HP 런으로 보는 그림</h3>
+    <ul>
+      <li>초반부터 큰 팝을 만들고, 마지막 히트까지 amplitude를 떨어뜨리지 않는다.</li>
+      <li>기술 난도가 점진적으로 올라가거나, 어려운 기술을 여러 방향으로 분산한다.</li>
+      <li>착지는 모두 다음 벽을 살리는 방향으로 이어지고, 파이프 전체를 끊김 없이 사용한다.</li>
+      <li>한두 개의 대형 기술보다, 난도·높이·다양성·실행이 균형 잡힌 전체 런이 높은 점수로 이어진다.</li>
+    </ul>
+  </details>
+</section>
+<footer>Three.js(WebGL)로 제작. 드래그로 시점 회전 가능. 빨간 축 = 회전축, 파란 궤적 = 머리 경로. 킥커는 도약대·착지존이 각각 솟은 둔덕이고 그 사이가 뱅크(갭, 뚫린 공간)입니다. 파이프는 18° 다운힐 슬로프에 평행하게 절삭된 구조이며, 벽은 수직에서 24° 기운 곧은 벽입니다. 파란 선은 실제 대회처럼 벽 기준선과 립을 구분하기 위한 표시입니다. 채점 기준은 FIS ICR 2026/27, FIS World Cup Rules 2026/27, FIS Snowboard & Freeski Park & Pipe Judges Handbook을 바탕으로 요약했습니다. 열려면 인터넷 연결이 필요합니다(three.js를 CDN에서 불러옵니다).</footer>
+<script>
+const c3d = document.getElementById('c3d');
+const BASE_W = 900, BASE_H = 460;
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(BASE_W, BASE_H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+c3d.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(45, BASE_W/BASE_H, 0.1, 300);
+let mode = 'kicker';
+let camTheta = 0.5, camPhi = 1.2, camR = 17, zoomK = 1.0, panX = 0, panY = 0, panZ = 0;
+function baseTarget(){ return mode==='pipe' ? {x:0, y:5.4, z:0} : {x:-3, y:0.6, z:0}; }
+function setCam(){
+  const b = baseTarget();
+  const tx = b.x+panX, ty = b.y+panY, tz = b.z+panZ;
+  const R = (mode==='pipe' ? camR*2.6 : camR*1.85) * zoomK;
+  camera.position.set(tx+R*Math.sin(camPhi)*Math.sin(camTheta), ty+R*Math.cos(camPhi), tz+R*Math.sin(camPhi)*Math.cos(camTheta));
+  camera.lookAt(tx, ty, tz);
+}
+setCam();
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(4, 16, 8); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.4); dl2.position.set(-6, 10, -12); scene.add(dl2);
+const dl3 = new THREE.DirectionalLight(0xffffff, 0.3); dl3.position.set(0, 6, 0); scene.add(dl3);
+
+let bigMode = false;
+function resizeRenderer(w,h){ renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+function applyBig(on){
+  bigMode = on;
+  document.getElementById('bigToggle').textContent = on ? '원래 크기로' : '전체화면 / 크게 보기';
+  if(on){
+    try{ if(!document.fullscreenElement && c3d.requestFullscreen){ c3d.requestFullscreen().catch(()=>{}); } }catch(e){}
+    if(document.fullscreenElement){ resizeRenderer(window.innerWidth, window.innerHeight); }
+    else { resizeRenderer(BASE_W, Math.round(BASE_H*1.8)); }
+  } else {
+    try{ if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); } }catch(e){}
+    resizeRenderer(BASE_W, BASE_H);
+  }
+}
+document.getElementById('bigToggle').onclick = ()=>applyBig(!bigMode);
+document.addEventListener('fullscreenchange', ()=>{
+  if(document.fullscreenElement === c3d){ resizeRenderer(window.innerWidth, window.innerHeight); }
+  else if(bigMode){ resizeRenderer(BASE_W, Math.round(BASE_H*1.8)); }
+});
+
+// ---- terrain: kicker — takeoff mound and landing mound are separate raised features with an open gap (bank) between them ----
+const K = Math.tan(THREE.MathUtils.degToRad(18));
+const TAKEOFF_K = Math.tan(THREE.MathUtils.degToRad(16));
+const LIP_H = 2.35, RAMP_START = -15.5, RAMP_END = -5.5, GAP_END = -2.0, LAND_X = 9, LAND_END = 14.5;
+function groundY(x){
+  if(x < RAMP_START) return 0;
+  if(x < RAMP_END){
+    const len = RAMP_END-RAMP_START;
+    const u=(x-RAMP_START)/len;
+    const h01 = 2*u*u*u - 3*u*u + 1;
+    const h10 = u*u*u - 2*u*u + u;
+    const h11 = u*u*u - u*u;
+    return (1-h01)*LIP_H + h10*0*len + h11*TAKEOFF_K*len;
+  }
+  if(x < GAP_END) return LIP_H + TAKEOFF_K*(x-RAMP_END);
+  return LIP_H - K*(x-GAP_END);
+}
+function groundSlopeAngle(x){ const d=0.04; return Math.atan((groundY(x+d)-groundY(x-d))/(2*d)); }
+const GLEAVE_K = THREE.MathUtils.degToRad(16), GLAND_K = groundSlopeAngle(LAND_X);
+
+// ---- terrain: pipe — the pipe cross-section is cut into a downhill slope, not laid flat on world level ----
+const WALL_H_BASE = 7.5, FLAT_HALF_BASE = 3.2, WALL_LEAN_DEG = 24, TRANS_R_BASE = 6.5;
+const WALL_SLOPE_RAD = THREE.MathUtils.degToRad(90 - WALL_LEAN_DEG);
+const PIPE_SLOPE_DEG = 18;
+const PIPE_SLOPE_RAD = THREE.MathUtils.degToRad(PIPE_SLOPE_DEG);
+let heightK = 1.0;
+function WALL_H(){ return WALL_H_BASE*heightK; }
+function FLAT_HALF(){ return FLAT_HALF_BASE*heightK; }
+function TRANS_R(){ return TRANS_R_BASE*heightK; }
+function TRANS_A(){ return FLAT_HALF() + TRANS_R()*Math.sin(WALL_SLOPE_RAD); }
+function TRANS_Y(){ return TRANS_R()*(1-Math.cos(WALL_SLOPE_RAD)); }
+function COPING_A(){ return TRANS_A() + (WALL_H()-TRANS_Y())/Math.tan(WALL_SLOPE_RAD); }
+function pipeY(z){
+  const a=Math.abs(z), fh=FLAT_HALF(), ta=TRANS_A(), tr=TRANS_R(), ty=TRANS_Y(), ca=COPING_A(), wh=WALL_H();
+  if(a>=ca) return wh;
+  if(a>=ta) return ty + (a-ta)*Math.tan(WALL_SLOPE_RAD);
+  if(a>=fh){ const theta=Math.asin(Math.min(1,(a-fh)/tr)); return tr*(1-Math.cos(theta)); }
+  return 0;
+}
+function pipeBaseY(x){ return -Math.tan(PIPE_SLOPE_RAD)*x; }
+function pipeWorldY(x,z){ return pipeBaseY(x) + pipeY(z); }
+function pipeSlopeAngle(z){ const d=0.05; return -Math.atan((pipeY(z+d)-pipeY(z-d))/(2*d)); }
+function pipeAngleCap(z){ return Math.max(-1.3, Math.min(1.3, pipeSlopeAngle(z))); }
+const LEAVE_A_OFF = 0.5, DRIFT_BASE = 0.3, AMP_P_BASE = 6, START_A_BASE = 0.9, G0 = 0.24, PIPE_RAIL_CLEARANCE = 0.62;
+function LEAVE_A(){ return COPING_A() - LEAVE_A_OFF*heightK; }
+function LAND_A(){ return LEAVE_A() + DRIFT_BASE*heightK; }
+
+// Basic rule: whenever grounded (not airborne) the body and ski must point exactly parallel to
+// the true direction of travel -- for the kicker that's straight down the fall line, for a pipe
+// wall it's the actual (x,z) tangent of the ride, dominated by the across-pipe climb, not x. The
+// wall-ride schedule is piecewise-linear in p, so the true tangent is analytic (constant per
+// ascending/descending leg) -- no fudge factors. During flight the trick's own spin takes over
+// and the skier moves freely, per the same rule.
+// Ski-plate-like-a-train-rail rule: while in contact with snow, yaw is the full analytic
+// direction of travel for the whole ride. Air can spin freely; landing may become switch.
+function yawMagFull(leaveOrLand){ return Math.atan((leaveOrLand - START_A_BASE*heightK) / (0.5*G0*7)); }
+function yawMag(pos){
+  return yawMagFull(pos.ascending ? LEAVE_A() : LAND_A());
+}
+function computeYaw(pos){
+  if(mode==='kicker' || pos.inFlight) return 0;
+  return pos.yawSign * yawMag(pos);
+}
+
+// kicker takeoff mound + landing mound (two separate solids with a true gap between)
+const shapeTake = new THREE.Shape();
+shapeTake.moveTo(-18, groundY(-18));
+shapeTake.lineTo(RAMP_START, groundY(RAMP_START));
+for(let x=RAMP_START+0.7; x<=RAMP_END; x+=0.7) shapeTake.lineTo(x, groundY(x));
+shapeTake.lineTo(RAMP_END, groundY(RAMP_END));
+shapeTake.lineTo(RAMP_END, -8); shapeTake.lineTo(-18, -8); shapeTake.closePath();
+const shapeLand = new THREE.Shape();
+shapeLand.moveTo(GAP_END, groundY(GAP_END));
+for(let x=GAP_END+0.7; x<=LAND_END; x+=0.7) shapeLand.lineTo(x, groundY(x));
+shapeLand.lineTo(LAND_END, groundY(LAND_END));
+shapeLand.lineTo(LAND_END, -8); shapeLand.lineTo(GAP_END, -8); shapeLand.closePath();
+function makeSlopeMesh(shape){
+  const geo = new THREE.ExtrudeGeometry(shape, {depth:9, bevelEnabled:false});
+  geo.translate(0,0,-4.5);
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color:0xE6F1FB}));
+}
+const slopeTake = makeSlopeMesh(shapeTake), slopeLand = makeSlopeMesh(shapeLand);
+scene.add(slopeTake); scene.add(slopeLand);
+const slopeStripePts = [];
+for(let x=-18; x<=RAMP_END; x+=0.9) slopeStripePts.push(new THREE.Vector3(x, groundY(x)+0.006, -4.5), new THREE.Vector3(x, groundY(x)+0.006, 4.5));
+for(let x=GAP_END; x<=LAND_END; x+=0.9) slopeStripePts.push(new THREE.Vector3(x, groundY(x)+0.006, -4.5), new THREE.Vector3(x, groundY(x)+0.006, 4.5));
+const slopeStripes = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(slopeStripePts), new THREE.LineBasicMaterial({color:0x85B7EB, transparent:true, opacity:0.5}));
+scene.add(slopeStripes);
+const lip = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,9), new THREE.MeshBasicMaterial({color:0xEF9F27}));
+lip.position.set(RAMP_END, groundY(RAMP_END)+0.04, 0);
+scene.add(lip);
+const landMark = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,9), new THREE.MeshBasicMaterial({color:0xD85A30}));
+landMark.position.set(GAP_END, groundY(GAP_END)+0.04, 0);
+scene.add(landMark);
+
+function labelSprite(text){
+  const cv = document.createElement('canvas'); cv.width=180; cv.height=64;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.fillRect(0,0,180,64);
+  ctx.strokeStyle='#888780'; ctx.strokeRect(0,0,180,64);
+  ctx.fillStyle='#2C2C2A'; ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text, 90, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true}));
+  spr.scale.set(1.6, 0.57, 1);
+  return spr;
+}
+const kickerLabel = labelSprite('킥커(도약대)');
+kickerLabel.position.set(-10.5, groundY(-10.5)+1.7, 3.2);
+scene.add(kickerLabel);
+const gapLabel = labelSprite('뱅크(갭)');
+gapLabel.position.set((RAMP_END+GAP_END)/2, groundY(RAMP_END)+1.9, 3.4);
+scene.add(gapLabel);
+const slopeLabel = labelSprite('경사 18°');
+slopeLabel.position.set(3, groundY(3)+1.3, 3.4);
+scene.add(slopeLabel);
+
+let pipeMeshL = null, pipeMeshR = null, pipeStripesL = null, pipeStripesR = null, bgSlope = null, bgSlopeStripes = null, pipeSlopeGuide = null;
+let pipeSlopeGuideOn = true, pipeNearTransparent = false, pipeHideIdleWall = false;
+let pipeSide = -1; // -1 = left wall, +1 = right wall. One drop-in + one hit per loop.
+const pipeLabelL = labelSprite('벽(좌) 24°'); pipeLabelL.visible=false; scene.add(pipeLabelL);
+const pipeLabelR = labelSprite('벽(우) 24°'); pipeLabelR.visible=false; scene.add(pipeLabelR);
+const lipLabelP = labelSprite('립(킥오프)'); lipLabelP.visible=false; scene.add(lipLabelP);
+const PIPE_HALF = 11;
+function updatePipeVisibility(){
+  if(!pipeMeshL || !pipeMeshR) return;
+  const pipeVis = mode === 'pipe';
+  const activeWallSign = -pipeSide; // side=-1 rides +z, side=+1 rides -z
+  const nearWallSign = camera.position.z >= 0 ? 1 : -1;
+  [{mesh:pipeMeshL, sign:-1}, {mesh:pipeMeshR, sign:1}].forEach(({mesh, sign})=>{
+    const hiddenIdle = pipeHideIdleWall && sign !== activeWallSign;
+    mesh.visible = pipeVis && !hiddenIdle;
+    mesh.material.opacity = (pipeNearTransparent && sign === nearWallSign) ? 0.24 : 1;
+    mesh.material.depthWrite = mesh.material.opacity >= 0.99;
+  });
+  [{group:pipeStripesL, sign:-1}, {group:pipeStripesR, sign:1}].forEach(({group, sign})=>{
+    if(!group) return;
+    group.visible = pipeVis && !(pipeHideIdleWall && sign !== activeWallSign);
+  });
+  if(bgSlope) bgSlope.visible = pipeVis;
+  if(bgSlopeStripes) bgSlopeStripes.visible = pipeVis;
+  if(pipeSlopeGuide) pipeSlopeGuide.visible = pipeVis && pipeSlopeGuideOn;
+}
+function rebuildPipe(){
+  if(pipeMeshL){ scene.remove(pipeMeshL); pipeMeshL.geometry.dispose(); }
+  if(pipeMeshR){ scene.remove(pipeMeshR); pipeMeshR.geometry.dispose(); }
+  if(pipeStripesL){ pipeStripesL.children.forEach(c=>c.geometry.dispose()); scene.remove(pipeStripesL); }
+  if(pipeStripesR){ pipeStripesR.children.forEach(c=>c.geometry.dispose()); scene.remove(pipeStripesR); }
+  if(bgSlope){ scene.remove(bgSlope); bgSlope.geometry.dispose(); }
+  if(bgSlopeStripes){ scene.remove(bgSlopeStripes); bgSlopeStripes.geometry.dispose(); }
+  if(pipeSlopeGuide){ pipeSlopeGuide.children.forEach(c=>{ if(c.geometry) c.geometry.dispose(); }); scene.remove(pipeSlopeGuide); }
+  const ca = COPING_A();
+  const cross = []; for(let z=-ca-3; z<=ca+3; z+=0.4){ cross.push([z, pipeY(z)]); }
+  function makePipeMesh(zMin, zMax){
+    const ppos=[], pidx=[];
+    const sideCross = cross.filter(([z])=>z>=zMin && z<=zMax);
+    if(sideCross[0][0] > zMin) sideCross.unshift([zMin, pipeY(zMin)]);
+    if(sideCross[sideCross.length-1][0] < zMax) sideCross.push([zMax, pipeY(zMax)]);
+    const xs = [];
+    for(let x=-PIPE_HALF; x<=PIPE_HALF+0.001; x+=1) xs.push(Math.min(PIPE_HALF, x));
+    for(let xi=0; xi<xs.length; xi++){
+      for(let zi=0; zi<sideCross.length; zi++){
+        const x=xs[xi], z=sideCross[zi][0];
+        ppos.push(x, pipeWorldY(x,z), z);
+      }
+    }
+    const nz = sideCross.length;
+    for(let xi=0; xi<xs.length-1; xi++){
+      for(let zi=0; zi<nz-1; zi++){
+        const b = xi*nz+zi;
+        pidx.push(b, b+nz, b+nz+1, b, b+nz+1, b+1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(ppos,3));
+    geo.setIndex(pidx); geo.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({color:0xE6F1FB, side:THREE.DoubleSide, transparent:true, opacity:1});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = (mode==='pipe');
+    scene.add(mesh);
+    return mesh;
+  }
+  pipeMeshL = makePipeMesh(-ca-3, 0);
+  pipeMeshR = makePipeMesh(0, ca+3);
+  function makePipeStripeGroup(zMin, zMax){
+    const group = new THREE.Group();
+    const mat = new THREE.LineBasicMaterial({color:0x378ADD, transparent:true, opacity:0.72});
+    const lipMat = new THREE.LineBasicMaterial({color:0x1B6FC9, transparent:true, opacity:0.95});
+    const lipZ = zMin < 0 ? -ca : ca;
+    const deckZ = zMin < 0 ? -ca-3 : ca+3;
+    const sideCross = cross.filter(([z])=>z>=zMin && z<=zMax);
+    for(let x=-PIPE_HALF; x<=PIPE_HALF; x+=1.6){
+      const pts = sideCross.map(([z])=>new THREE.Vector3(x, pipeWorldY(x,z)+0.025, z));
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+    }
+    for(let z=lipZ; z!==deckZ; z += (deckZ > lipZ ? 0.8 : -0.8)){
+      const pts = [];
+      for(let x=-PIPE_HALF; x<=PIPE_HALF; x+=1.6) pts.push(new THREE.Vector3(x, pipeWorldY(x,z)+0.03, z));
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+      if(Math.abs(deckZ-z) < 0.81) break;
+    }
+    const lipPts = [];
+    for(let x=-PIPE_HALF; x<=PIPE_HALF; x+=0.8) lipPts.push(new THREE.Vector3(x, pipeWorldY(x,lipZ)+0.055, lipZ));
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lipPts), lipMat));
+    group.visible = (mode==='pipe'); scene.add(group);
+    return group;
+  }
+  pipeStripesL = makePipeStripeGroup(-ca-3, 0);
+  pipeStripesR = makePipeStripeGroup(0, ca+3);
+  pipeLabelL.position.set(0, pipeWorldY(0,-ca)+0.6, -ca); pipeLabelL.visible = (mode==='pipe');
+  pipeLabelR.position.set(0, pipeWorldY(0,ca)+0.6, ca); pipeLabelR.visible = (mode==='pipe');
+  lipLabelP.position.set(0, pipeWorldY(0,ca-0.5)+1.4, ca-0.5); lipLabelP.visible = (mode==='pipe');
+  // surrounding hillside uses the same pitch as the pipe, so the halfpipe is visibly cut into the slope
+  const tiltK = Math.tan(PIPE_SLOPE_RAD);
+  const yAt = x => -tiltK*x - 0.25;
+  const x0=-32, x1=32, zz0=-ca-3, zz1=ca+3;
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    x0,yAt(x0),zz0,  x1,yAt(x1),zz0,  x1,yAt(x1),zz1,
+    x0,yAt(x0),zz0,  x1,yAt(x1),zz1,  x0,yAt(x0),zz1
+  ],3));
+  bgGeo.computeVertexNormals();
+  bgSlope = new THREE.Mesh(bgGeo, new THREE.MeshLambertMaterial({color:0xEAF3FB, side:THREE.DoubleSide}));
+  bgSlope.visible = (mode==='pipe'); scene.add(bgSlope);
+  const bgPts = [];
+  for(let x=x0; x<=x1; x+=3){ bgPts.push(new THREE.Vector3(x, yAt(x)+0.01, zz0), new THREE.Vector3(x, yAt(x)+0.01, zz1)); }
+  bgSlopeStripes = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(bgPts), new THREE.LineBasicMaterial({color:0x9FC6ED, transparent:true, opacity:0.35}));
+  bgSlopeStripes.visible = (mode==='pipe'); scene.add(bgSlopeStripes);
+  pipeSlopeGuide = new THREE.Group();
+  const guideMat = new THREE.LineBasicMaterial({color:0xEF9F27, transparent:true, opacity:0.9});
+  const arrowMat = new THREE.MeshBasicMaterial({color:0xEF9F27, transparent:true, opacity:0.85});
+  [-ca-1.6, 0, ca+1.6].forEach(z=>{
+    const pts = [];
+    for(let x=x0; x<=x1; x+=3) pts.push(new THREE.Vector3(x, yAt(x)+0.05, z));
+    pipeSlopeGuide.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), guideMat));
+    for(let x=-20; x<=20; x+=10){
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.5,12), arrowMat);
+      arrow.position.set(x, yAt(x)+0.12, z);
+      arrow.rotation.z = -Math.PI/2 + Math.atan(tiltK);
+      pipeSlopeGuide.add(arrow);
+    }
+  });
+  pipeSlopeGuide.visible = (mode==='pipe' && pipeSlopeGuideOn); scene.add(pipeSlopeGuide);
+  updatePipeVisibility();
+}
+rebuildPipe();
+
+// ---- skier rig ----
+const skier = new THREE.Group();
+function box(w,h,d,c,x,y,z,parent){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:c}));
+  m.position.set(x,y,z); (parent||skier).add(m); return m;
+}
+const upper = new THREE.Group(); skier.add(upper);
+box(0.3, 0.8, 0.5, 0x378ADD, 0, 0.5, 0, upper);
+box(0.06, 0.55, 0.4, 0xB5D4F4, 0.18, 0.55, 0, upper);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshLambertMaterial({color:0xEF9F27}));
+head.position.set(0, 1.15, 0); upper.add(head);
+box(0.1, 0.11, 0.3, 0x2C2C2A, 0.19, 1.2, 0, upper);
+
+function makeLeg(z){
+  const hip = new THREE.Group(); hip.position.set(0, -0.05, z); skier.add(hip);
+  box(0.16, 0.65, 0.16, 0x378ADD, 0, -0.32, 0, hip);
+  const knee = new THREE.Group(); knee.position.set(0, -0.65, 0); hip.add(knee);
+  box(0.14, 0.65, 0.14, 0x185FA5, 0, -0.32, 0, knee);
+  box(1.9, 0.06, 0.13, 0xD85A30, 0.05, -0.72, 0, knee);
+  box(0.32, 0.07, 0.13, 0xEF9F27, 1.15, -0.69, 0, knee);
+  return {hip, knee};
+}
+const legL = makeLeg(0.16), legR = makeLeg(-0.16);
+const armBaseLen = 1;
+function makeArm(){ return box(0.12, 0.12, armBaseLen, 0x378ADD, 0, 0, 0); }
+const grabArm = makeArm(), counterArm = makeArm();
+scene.add(skier);
+
+const axisMat = new THREE.LineBasicMaterial({color:0xE24B4A});
+const axisGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const axisLine = new THREE.Line(axisGeo, axisMat); scene.add(axisLine);
+const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 10), new THREE.MeshBasicMaterial({color:0xE24B4A})); scene.add(tip);
+
+let trail = [], trailLine = null;
+const trailMat = new THREE.LineBasicMaterial({color:0x378ADD, transparent:true, opacity:0.8});
+
+const AMP_K = 4.2;
+function hop(p){ const sf=Math.min(1,Math.max(0,(p-0.12)/0.76)); return AMP_K*4*sf*(1-sf); }
+function xKicker(p){
+  if(p<=0.12) return -18 + 12.5*(p/0.12);
+  if(p>=0.88) return 9 + 2*((p-0.88)/0.12);
+  const sf=(p-0.12)/0.76;
+  return -5.5 + 14.5*sf;
+}
+function computePos(p){
+  if(mode==='kicker'){
+    const sf = Math.min(1, Math.max(0,(p-0.12)/0.76));
+    const inFlight = p>0.12 && p<0.88;
+    const x = xKicker(p);
+    const baseY = inFlight ? groundY(RAMP_END) + (groundY(LAND_X)-groundY(RAMP_END))*sf : groundY(x);
+    return {x, y: baseY+1.42+hop(p), z:0, sf, inFlight};
+  }
+  const side = pipeSide, lp = p;
+  const inFlight = lp>G0 && lp<(1-G0);
+  const sf = Math.min(1, Math.max(0,(lp-G0)/(1-2*G0)));
+  const x = -3.5 + 7.0*p;
+  const baseY = pipeBaseY(x);
+  const leaveA = LEAVE_A(), drift = DRIFT_BASE*heightK, landA = leaveA+drift;
+  let z, y, wallRiding=false, ang=0, wallQ=0, yawSign, zc=leaveA, ascending=true;
+  if(inFlight){
+    z = side*(-leaveA - drift*sf);
+    const y0 = pipeY(leaveA), y1 = pipeY(landA);
+    const endpointLift = PIPE_RAIL_CLEARANCE*heightK*(1 - 4*sf*(1-sf));
+    y = baseY + y0 + (y1-y0)*sf + AMP_P_BASE*heightK*4*sf*(1-sf) + 1.42 + endpointLift;
+    yawSign = -side;
+  } else {
+    let q; const startA = START_A_BASE*heightK;
+    if(lp<=G0){ q=lp/G0; zc = side*(-startA-(leaveA-startA)*q); wallQ=q; yawSign=side; ascending=true; }
+    else { q=(lp-(1-G0))/G0; zc = side*(-landA+(landA-startA)*q); wallQ=1-q; yawSign=-side; ascending=false; }
+    ang = pipeAngleCap(zc);
+    y = baseY + pipeY(zc) + (1.42+PIPE_RAIL_CLEARANCE)*Math.cos(ang);
+    z = zc + (1.42+PIPE_RAIL_CLEARANCE)*Math.sin(ang);
+    wallRiding = true;
+  }
+  return {x, y, z, sf, inFlight, side, wallRiding, ang, wallQ, yawSign, zc, ascending};
+}
+let pathLine = null;
+function rebuildPath(){
+  if(pathLine){ scene.remove(pathLine); pathLine.geometry.dispose(); }
+  const pts = [];
+  for(let i=0;i<=80;i++){ const pos = computePos(i/80); pts.push(new THREE.Vector3(pos.x,pos.y,pos.z)); }
+  pathLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({color:0x888780, dashSize:0.25, gapSize:0.18, transparent:true, opacity:0.6}));
+  pathLine.computeLineDistances();
+  scene.add(pathLine);
+}
+rebuildPath();
+
+const NAMES = ['cork','rodeo','misty','bio','flatflip','dspin','whiskey','backflip','frontflip'];
+const TRICKS = {
+  cork:  {name:'콕', tx:0.35, tz:0.55, off:0.95, oz:0.35, defaultSpin:720, spins:[360,540,720,900,1080,1260,1440],
+    note:'축이 옆·뒤로 기울고 몸이 축을 벗어난다. 1080 이상은 보통 더블콕 계열로 읽히고, 1440 이상은 트리플콕 계열로도 설명된다.'},
+  rodeo: {name:'로데오', tx:0.85, tz:0.15, off:1.25, oz:0, defaultSpin:540, spins:[360,540,720,900,1080],
+    note:'테일 너머로 넘어가며 백플립에 가까운 축을 만든다. SS 540처럼 반 바퀴가 남는 회전수는 스위치 랜딩으로 읽힌다.'},
+  misty: {name:'미스티', tx:-0.85, tz:0.2, off:-1.25, oz:0, defaultSpin:720, spins:[540,720,900,1080,1260],
+    note:'앞 어깨 너머로 다이빙하며 프론트플립에 가까운 축을 만든다. 스위치 진입 미스티나 더블 미스티 계열로 확장된다.'},
+  bio:   {name:'바이오', tx:-0.4, tz:0.1, off:-0.55, oz:0, defaultSpin:720, spins:[540,720,900,1080,1260],
+    note:'앞으로 얕게 기울어 완전한 플립보다 평평한 오프액시스 회전에 가깝다.'},
+  flatflip: {name:'플랫플립', tx:-1.3, tz:0.05, off:-0.4, oz:0, defaultSpin:720, spins:[360,540,720,900,1080],
+    note:'축이 바이오보다 더 눕혀져 머리와 발 높이가 비슷하게 보이는 평평한 회전이다. 파이프에서는 플랫스핀 계열로도 자주 설명된다.'},
+  dspin: {name:'D-스핀', tx:1.05, tz:0.35, off:0.9, oz:0.25, defaultSpin:720, spins:[360,540,720,900,1080],
+    note:'백플립에 트위스트가 섞인 고전적인 오프액시스 계열이다. 콕보다 플립감이 더 크고 로데오와 가까운 축으로 보인다.'},
+  whiskey: {name:'위스키플립', tx:0.05, tz:1.15, off:1.35, oz:0.55, defaultSpin:180, spins:[180,360,540,720],
+    note:'하프파이프에서 자주 설명되는 사이드플립 계열이다. 파이프에서는 좌우 벽과 회전 방향에 따라 전진 랜딩 또는 스위치 랜딩 느낌이 크게 달라진다.'},
+  backflip: {name:'백플립', tx:0, tz:0, off:0, oz:0, flip:360, defaultSpin:0, spins:[0,180,360],
+    note:'뒤로 한 바퀴 넘는 기본 플립이다. 회전을 더하면 백플립 180, 백플립 360처럼 트위스트가 섞인 변형으로 볼 수 있다.'},
+  frontflip: {name:'프론트플립', tx:0, tz:0, off:0, oz:0, flip:-360, defaultSpin:0, spins:[0,180,360],
+    note:'앞으로 한 바퀴 넘는 기본 플립이다. 미스티·바이오 계열을 이해하기 전 기준축으로 볼 수 있다.'}
+};
+const GRABS = {
+  none:     {name:'그랩 없음', tgt:null, side:1, desc:'그랩을 잡지 않고 손을 자유롭게 둔다.'},
+  safety:   {name:'세이프티', tgt:[0.05,-0.75,-0.28], side:1, desc:'같은 쪽 손으로 같은 쪽 스키를 부츠 앞에서 잡는, 가장 기본적인 그랩.'},
+  mute:     {name:'뮤트', tgt:[0.55,-0.75,-0.28], side:1, desc:'스키를 교차한 상태에서 반대쪽 손으로 반대쪽 스키 바인딩 앞 바깥쪽 날을 잡는다.'},
+  tail:     {name:'테일', tgt:[-0.55,-0.85,0.28], side:-1, desc:'스키 테일 근처 바깥쪽 날 아무 곳이나 잡는다.'},
+  japan:    {name:'재팬 (Japan)', tgt:[-0.15,-0.62,0.32], side:1, desc:'한쪽 다리는 펴고 한쪽은 접어, 접은 무릎 아래로 반대쪽 손을 넣어 반대쪽 스키 부츠 아래 안쪽 날을 잡는다.'},
+  blunt:    {name:'블런트', tgt:[-0.88,-0.9,-0.3], side:1, desc:'스키 테일의 맨 끝을 잡는, 가장 스타일리시하다고 여겨지는 테일 그랩.'},
+  critical: {name:'크리티컬', tgt:[-0.05,-0.66,-0.32], side:1, desc:'반대쪽 손으로 반대쪽 스키의 바인딩 앞쪽 안쪽 날을 잡는다.'},
+  nose:     {name:'노즈', tgt:[0.95,-0.78,0.25], side:-1, desc:'다리를 편 채 같은 쪽 손으로 스키 팁(앞코)을 잡는다.'},
+  truck:    {name:'트럭 드라이버', tgt:[0.55,-0.75,0.28], side:-1, desc:'원래는 양손으로 스키 팁을 함께 잡는 더블 노즈 그랩이며, 여기서는 한 팔로 단순화해 표현했다.'},
+  stalefish:{name:'스테일피시', tgt:[-0.6,-0.95,-0.35], side:-1, desc:'몸을 옆으로 튼 채 등 뒤로 손을 돌려 반대쪽 스키 테일을 잡는 고난도 그랩.'}
+};
+const DEFAULT_GRAB = {cork:'safety', rodeo:'tail', misty:'mute', bio:'truck', flatflip:'none', dspin:'safety', whiskey:'mute', backflip:'none', frontflip:'none'};
+const selectedSpinSS = {};
+NAMES.forEach(n=>{ selectedSpinSS[n] = TRICKS[n].defaultSpin; });
+
+function displaySpinFor(k){
+  const spin = selectedSpinSS[k];
+  return spin + (mode==='pipe' && spin>0 ? 180 : 0);
+}
+function animationSpinFor(k){
+  return selectedSpinSS[k];
+}
+function trickLabel(k, spin){
+  const t = TRICKS[k];
+  if(spin===0) return t.name;
+  if(k==='cork'){
+    if(spin>=1440) return '트리플콕 ' + spin;
+    if(spin>=1080) return '더블콕 ' + spin;
+  }
+  if(k==='misty' && spin>=1080) return '더블 미스티 ' + spin;
+  if(k==='dspin' && spin>=1080) return '더블 D-스핀 ' + spin;
+  return t.name + ' ' + spin;
+}
+function landingLabel(ssSpin){
+  return ssSpin % 360 === 180 ? '스위치 랜딩' : '전진 랜딩';
+}
+function updateTrickButtons(){
+  NAMES.forEach(n=>{
+    const btn = document.getElementById('b-'+n);
+    btn.textContent = trickLabel(n, displaySpinFor(n));
+    btn.classList.toggle('active', n===cur);
+  });
+}
+function updateSpinSelect(){
+  const spinSelect = document.getElementById('spinSelect');
+  spinSelect.innerHTML = '';
+  TRICKS[cur].spins.forEach(spin=>{
+    const o = document.createElement('option');
+    o.value = spin;
+    if(spin===0) o.textContent = '기본 플립';
+    else o.textContent = mode==='pipe' ? spin + '° 실제 회전 → 파이프 표기 ' + (spin+180) + '°' : spin + '°';
+    spinSelect.appendChild(o);
+  });
+  spinSelect.value = selectedSpinSS[cur];
+}
+function updateSpinDesc(){
+  const ssSpin = selectedSpinSS[cur], displaySpin = displaySpinFor(cur), actualSpin = animationSpinFor(cur);
+  const modeName = mode==='pipe' ? '하프파이프' : '슬로프스타일';
+  const offsetText = mode==='pipe' && ssSpin>0 ? '표기는 +180°지만 공중 회전량은 실제 회전값으로 유지합니다. ' : '';
+  const label = trickLabel(cur, displaySpin);
+  document.getElementById('spinDesc').textContent = modeName + ' ' + label + ' · ' + offsetText + landingLabel(ssSpin);
+  document.getElementById('desc').textContent = label + ' — ' + TRICKS[cur].note;
+  document.getElementById('rot').textContent = Math.round(actualSpin*Math.max(0, Math.min(1, (prog-0.12)/0.76))) + '°';
+}
+
+const grabSelect = document.getElementById('grabSelect');
+Object.keys(GRABS).forEach(k=>{
+  const o = document.createElement('option'); o.value=k; o.textContent=GRABS[k].name; grabSelect.appendChild(o);
+});
+let selectedGrab = 'safety';
+function setGrab(k){ selectedGrab = k; grabSelect.value = k; document.getElementById('grabDesc').textContent = GRABS[k].desc; }
+setGrab('safety');
+grabSelect.onchange = ()=>setGrab(grabSelect.value);
+
+let cur = 'cork', prog = 0, playing = true, last = performance.now();
+const qT = new THREE.Quaternion(), qS = new THREE.Quaternion(), qF = new THREE.Quaternion(), qO = new THREE.Quaternion(), qLean = new THREE.Quaternion(), qTmp = new THREE.Quaternion();
+const eu = new THREE.Euler(), euL = new THREE.Euler(), Y = new THREE.Vector3(0,1,0), Z = new THREE.Vector3(0,0,1), up = new THREE.Vector3(), hp = new THREE.Vector3();
+const vShoulder = new THREE.Vector3(), vRestHand = new THREE.Vector3(), vTarget = new THREE.Vector3(), vHand = new THREE.Vector3(), vMid = new THREE.Vector3(), vDir = new THREE.Vector3();
+const vShoulder2 = new THREE.Vector3(), vRest2 = new THREE.Vector3(), vTarget2 = new THREE.Vector3();
+
+function setTrick(k){
+  cur = k; prog = 0; trail = [];
+  setGrab(DEFAULT_GRAB[k]);
+  updateSpinSelect();
+  updateTrickButtons();
+  updateSpinDesc();
+}
+setTrick('cork');
+NAMES.forEach(n=>document.getElementById('b-'+n).onclick=()=>setTrick(n));
+document.getElementById('spinSelect').onchange = ()=>{
+  selectedSpinSS[cur] = parseInt(document.getElementById('spinSelect').value, 10);
+  prog = 0; trail = [];
+  updateTrickButtons();
+  updateSpinDesc();
+};
+
+const MODE_DESC = {
+  kicker: '빅에어/슬로프스타일 킥커 — 도약대(킥커)는 립까지 완만하게 서고, 착지존 상단은 립 높이에서 눈으로 채워진 독립된 랜딩 둔덕이다. 립(주황 선)과 착지 시작점(빨간 선) 사이는 바닥 없이 뚫린 뱅크(갭)이며, 공중 궤적은 지면 굴곡이 아니라 도약·착지점을 잇는 부드러운 포물선으로 표현한다.',
+  pipe: '하프파이프 — 좌/우 어느 벽이든 일반 드롭인은 전진 방향으로 진입한다. 벽은 수직에서 24° 정도 기울어진 거의 곧은 벽이며, 립에서 도약해 트랜지션 쪽에 착지한다. 에어가 아닐 때는 스키 플레이트가 항상 실제 진행 방향과 나란히, 기차 레일처럼 고정된다. 에어 중에는 트릭 회전에 따라 자유롭게 움직이고, 랜딩 방향이 뒤로 맞으면 스위치 라이딩으로 그대로 빠져나간다.'
+};
+function setSide(s){
+  pipeSide = s; prog = 0; trail = [];
+  document.getElementById('side-left').classList.toggle('active', s===-1);
+  document.getElementById('side-right').classList.toggle('active', s===1);
+  updatePipeVisibility();
+  rebuildPath();
+}
+document.getElementById('side-left').onclick = ()=>setSide(-1);
+document.getElementById('side-right').onclick = ()=>setSide(1);
+setSide(-1);
+
+function setMode(m){
+  mode = m; prog = 0; trail = []; panX=0; panY=0; panZ=0;
+  const kickerVis = (m==='kicker');
+  slopeTake.visible = slopeLand.visible = slopeStripes.visible = slopeLabel.visible = kickerLabel.visible = gapLabel.visible = lip.visible = landMark.visible = kickerVis;
+  pipeLabelL.visible = pipeLabelR.visible = lipLabelP.visible = !kickerVis;
+  updatePipeVisibility();
+  document.getElementById('heightRow').style.display = (m==='pipe') ? 'flex' : 'none';
+  document.getElementById('sideRow').style.display = (m==='pipe') ? 'flex' : 'none';
+  document.getElementById('pipeViewRow').style.display = (m==='pipe') ? 'flex' : 'none';
+  document.getElementById('modeDesc').textContent = MODE_DESC[m];
+  document.getElementById('m-kicker').classList.toggle('active', m==='kicker');
+  document.getElementById('m-pipe').classList.toggle('active', m==='pipe');
+  updateSpinSelect();
+  updateTrickButtons();
+  updateSpinDesc();
+  rebuildPath();
+  setCam();
+}
+document.getElementById('m-kicker').onclick = ()=>setMode('kicker');
+document.getElementById('m-pipe').onclick = ()=>setMode('pipe');
+setMode('kicker');
+
+const pipeHeightInput = document.getElementById('pipeHeight');
+pipeHeightInput.oninput = ()=>{
+  heightK = parseFloat(pipeHeightInput.value);
+  document.getElementById('pipeHeightVal').textContent = '벽 ' + WALL_H().toFixed(1);
+  rebuildPipe();
+  rebuildPath();
+};
+document.getElementById('pipeHeightVal').textContent = '벽 ' + WALL_H().toFixed(1);
+
+document.getElementById('play').onclick = function(){
+  playing = !playing;
+  this.textContent = playing ? 'II' : '▶';
+};
+document.getElementById('resetView').onclick = ()=>{
+  camTheta=0.5; camPhi=1.2; zoomK=1.0; panX=0; panY=0; panZ=0; setCam(); updatePipeVisibility();
+};
+document.getElementById('pipeSlopeToggle').onclick = function(){
+  pipeSlopeGuideOn = !pipeSlopeGuideOn;
+  this.classList.toggle('active', pipeSlopeGuideOn);
+  updatePipeVisibility();
+};
+document.getElementById('pipeNearToggle').onclick = function(){
+  pipeNearTransparent = !pipeNearTransparent;
+  this.classList.toggle('active', pipeNearTransparent);
+  updatePipeVisibility();
+};
+document.getElementById('pipeFarToggle').onclick = function(){
+  pipeHideIdleWall = !pipeHideIdleWall;
+  this.classList.toggle('active', pipeHideIdleWall);
+  updatePipeVisibility();
+};
+document.getElementById('pipeSlopeToggle').classList.toggle('active', pipeSlopeGuideOn);
+
+let drag = false, dragBtn = 0, px = 0, py = 0;
+const cv = renderer.domElement;
+cv.style.cursor = 'grab'; cv.style.touchAction = 'none';
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', e=>{drag=true; dragBtn=e.button; px=e.clientX; py=e.clientY; cv.setPointerCapture(e.pointerId);});
+function panBy(dxPix, dyPix){
+  const R = (mode==='pipe' ? camR*2.6 : camR*1.85) * zoomK;
+  const scale = R*0.0022;
+  const rightVec = new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const upVec = new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  panX += (-rightVec.x*dxPix + upVec.x*dyPix)*scale;
+  panY += (-rightVec.y*dxPix + upVec.y*dyPix)*scale;
+  panZ += (-rightVec.z*dxPix + upVec.z*dyPix)*scale;
+}
+cv.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  const dx = e.clientX-px, dy = e.clientY-py;
+  if(dragBtn===2 || e.shiftKey){ panBy(dx, dy); }
+  else { camTheta -= dx*0.008; camPhi = Math.min(1.5, Math.max(0.3, camPhi-dy*0.006)); }
+  px=e.clientX; py=e.clientY; setCam(); updatePipeVisibility();
+});
+cv.addEventListener('pointerup', ()=>{drag=false;});
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  zoomK = Math.min(2.5, Math.max(0.35, zoomK * (1 + e.deltaY*0.001)));
+  setCam(); updatePipeVisibility();
+}, {passive:false});
+let pinchDist = null, pinchMid = null;
+cv.addEventListener('touchstart', e=>{
+  if(e.touches.length===2){
+    pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    pinchMid = {x:(e.touches[0].clientX+e.touches[1].clientX)/2, y:(e.touches[0].clientY+e.touches[1].clientY)/2};
+  }
+});
+cv.addEventListener('touchmove', e=>{
+  if(e.touches.length===2 && pinchDist){
+    e.preventDefault();
+    const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    zoomK = Math.min(2.5, Math.max(0.35, zoomK * (pinchDist/d)));
+    pinchDist = d;
+    const mid = {x:(e.touches[0].clientX+e.touches[1].clientX)/2, y:(e.touches[0].clientY+e.touches[1].clientY)/2};
+    panBy(mid.x-pinchMid.x, mid.y-pinchMid.y);
+    pinchMid = mid;
+    setCam(); updatePipeVisibility();
+  }
+}, {passive:false});
+cv.addEventListener('touchend', e=>{ if(e.touches.length<2){ pinchDist=null; pinchMid=null; } });
+
+function updateArm(mesh, from, to){
+  vMid.copy(from).add(to).multiplyScalar(0.5);
+  mesh.position.copy(vMid);
+  vDir.copy(to).sub(from);
+  const len = Math.max(0.001, vDir.length());
+  mesh.scale.set(1,1,len/armBaseLen);
+  mesh.quaternion.setFromUnitVectors(Z, vDir.normalize());
+}
+function rotZ(v, a, out){
+  const c=Math.cos(a), s=Math.sin(a);
+  out.set(v.x*c - v.y*s, v.x*s + v.y*c, v.z);
+  return out;
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(playing){
+    prog += dt * parseFloat(document.getElementById('spd').value) / 6;
+    if(prog >= 1){ prog = 0; trail = []; }
+  }
+  const t = TRICKS[cur];
+  const spin = animationSpinFor(cur);
+  const p = prog;
+  const pos = computePos(p);
+  const sf = pos.sf;
+  const flipLift = Math.abs(t.flip||0)>0 && pos.inFlight ? 0.45*Math.min(1, sf*8, (1-sf)*4) : 0;
+  skier.position.set(pos.x, pos.y+flipLift, pos.z);
+  const tiltScale = Math.min(1, sf*2.4, (1-sf)*2.4);
+  let gBasePipeFlight = 0;
+  if(!pos.inFlight){
+    const gAngle = mode==='kicker' ? groundSlopeAngle(pos.x) : pos.ang;
+    eu.set(mode==='pipe' ? gAngle : 0, 0, mode==='pipe' ? -PIPE_SLOPE_RAD : groundSlopeAngle(pos.x));
+  } else if(mode==='kicker'){
+    const gBase = GLEAVE_K + (GLAND_K-GLEAVE_K)*sf;
+    eu.set(t.tx*tiltScale, 0, t.tz*tiltScale + gBase);
+  } else {
+    const gLeave = pipeAngleCap(-pos.side*LEAVE_A()), gLand = pipeAngleCap(-pos.side*LAND_A());
+    const gBase = gLeave + (gLand-gLeave)*sf;
+    gBasePipeFlight = gBase;
+    eu.set(t.tx*tiltScale + gBase, 0, t.tz*tiltScale - PIPE_SLOPE_RAD);
+  }
+  qT.setFromEuler(eu);
+  const spinSign = mode==='pipe' ? pos.side : 1;
+  const yaw = computeYaw(pos);
+  qS.setFromAxisAngle(Y, THREE.MathUtils.degToRad(spin*sf*spinSign) + yaw);
+  qF.setFromAxisAngle(Z, THREE.MathUtils.degToRad((t.flip||0)*sf));
+  eu.set(t.off*tiltScale, 0, (t.oz||0)*tiltScale); qO.setFromEuler(eu);
+
+  const grabDef = GRABS[selectedGrab];
+  const grabAmt = grabDef.tgt ? Math.min(1, Math.max(0,(sf-0.08)*3.2), Math.max(0,(0.92-sf)*3.2)) : 0;
+  euL.set(0,0, -grabDef.side*grabAmt*0.24); qLean.setFromEuler(euL);
+  qTmp.copy(qT).multiply(qS).multiply(qF).multiply(qO).multiply(qLean);
+  skier.quaternion.copy(qTmp);
+  document.getElementById('rot').textContent = Math.round(spin*sf)+'°';
+
+  const tuck = pos.wallRiding ? 0 : Math.min(1, sf*4.6, (1-sf)*2.1);
+  legL.hip.rotation.z = tuck*1.5; legL.knee.rotation.z = -tuck*2.6;
+  legR.hip.rotation.z = tuck*1.5; legR.knee.rotation.z = -tuck*2.6;
+  const waistAngle = -tuck*0.5;
+  upper.rotation.z = waistAngle;
+
+  const shoulderZ = grabDef.side>0 ? -0.42 : 0.42, restZ = grabDef.side>0 ? 0.42 : -0.42;
+  vShoulder.set(0.1, 0.55, shoulderZ); rotZ(vShoulder, waistAngle, vShoulder);
+  vRestHand.set(0.05, 0.08, shoulderZ*0.85);
+  if(grabDef.tgt) vTarget.set(grabDef.tgt[0], grabDef.tgt[1], grabDef.tgt[2]); else vTarget.copy(vRestHand);
+  vHand.copy(vRestHand).lerp(vTarget, grabAmt);
+  updateArm(grabArm, vShoulder, vHand);
+
+  vShoulder2.set(0.1, 0.55, restZ); rotZ(vShoulder2, waistAngle, vShoulder2);
+  vRest2.set(0.05, 0.12, restZ*0.85);
+  vTarget2.set(0.25, 0.95, restZ*2.4);
+  const counterHand = vRest2.clone().lerp(vTarget2, grabAmt);
+  updateArm(counterArm, vShoulder2, counterHand);
+
+  up.set(0,1,0).applyQuaternion(qT);
+  const c = skier.position;
+  const a1 = c.clone().addScaledVector(up,-2.6), a2 = c.clone().addScaledVector(up,2.6);
+  axisGeo.setFromPoints([a1, a2]);
+  tip.position.copy(a2);
+  tip.quaternion.setFromUnitVectors(Y, up);
+  axisLine.visible = tip.visible = pos.inFlight;
+
+  if(pos.inFlight && playing){
+    head.getWorldPosition(hp);
+    trail.push(hp.clone());
+    if(trail.length>600) trail.shift();
+    if(trailLine){ scene.remove(trailLine); trailLine.geometry.dispose(); }
+    trailLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(trail), trailMat);
+    scene.add(trailLine);
+  }
+  if(!pos.inFlight && trailLine && sf<=0){ scene.remove(trailLine); trailLine.geometry.dispose(); trailLine=null; }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
