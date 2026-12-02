@@ -264,7 +264,10 @@ qTmp = qT * qS * qO * qLean
   `animationSpinFor(cur)` is the selected SS/big-air reference spin and does **not** add the pipe `+180°`.
   The pipe `+180°` is a naming/display convention only (`displaySpinFor`) because normal pipe entry and
   exit directions are opposite. This distinction prevents low-rotation HP tricks such as pipe cork 540
-  from visibly over-rotating. `spinSign` is `+1` for kicker, `pos.side` for pipe.
+  from visibly over-rotating. Basic pipe riding has explicit exceptions: `straightair` displays as
+  pipe 180 with `pipeActualSpin:0`, `alleyoop` uses `pipeSpinDir:-1` and no display `+180`, and
+  `airtofakie` uses `pipeSwitchExit` to ride out switch after a no-spin air. `spinSign` is
+  `(t.ssSpinDir || 1)` for kicker and `pos.side * (t.pipeSpinDir || 1)` for pipe.
 
 - **`qF`** — an additional Z-axis flip quaternion for basic `backflip` / `frontflip` tricks:
   `qF.setFromAxisAngle(Z, degToRad((t.flip||0)*sf))`. Most off-axis tricks still rely on `qT`/`qO`; basic
@@ -429,7 +432,13 @@ movement, side changes, mode changes, and pipe rebuilds.
 
 ## 9. Tricks and grabs
 
-`TRICKS` maps each trick axis to `{ name, defaultSpin, spins, tx, tz, off, oz, flip, note }`.
+`TRICKS` maps each trick axis to `{ name, pipeName, defaultSpin, spins, tx, tz, off, oz, flip, pipeDisplaySpin, pipeActualSpin, pipeSpinDir, pipeNoDisplayOffset, pipeSwitchExit, ssSwitchExit, note }`.
+The page supports Korean/English UI via `currentLang`. Browser language initializes it
+(`navigator.language` starting with `ko` uses Korean; otherwise English), and the `#lang-ko` /
+`#lang-en` buttons call `applyLanguage(lang)`. Static UI strings live in `STATIC_KO` / `STATIC_EN`;
+competition rules use the captured original `RULES_KO` HTML plus `RULES_EN`; trick and grab objects carry
+`enName`, `enPipeName`, `enNote`, and `enDesc` fields where needed. Any new visible string should go
+through this language path rather than being hard-coded into update functions.
 `spins` are **actual air rotation values**, shared by SS and HP animation. Pipe mode has a separate
 display label that adds `180°` for named spin tricks:
 
@@ -446,6 +455,10 @@ spin displays as pipe `540°`; actual `cork 1080` displays as pipe `double cork 
 
 Current axes and SS-reference spin ranges:
 
+- `straightair`: SS straight air; in pipe displays as `파이프 180` with no actual air spin.
+- `upright`: 180, 360, 540, 720; upright spin. In pipe, normal direction is high side to low side.
+- `alleyoop`: 180, 360, 540; reverse pipe spin direction, low side to high side, with no display +180.
+- `airtofakie`: no spin; pipe air-to-fakie and SS switch-landing air use switch ride-out.
 - `cork`: 360, 540, 720, 900, 1080, 1260, 1440; display labels become double cork at 1080+ and triple
   cork at 1440+.
 - `rodeo`: 360, 540, 720, 900, 1080.

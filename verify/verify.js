@@ -89,6 +89,10 @@ function computePipe(p, pipeSide=-1){
 }
 
 const TRICKS = {
+  straightair: {spins:[0], tx:0, tz:0, off:0, oz:0, pipeDisplaySpin:180, pipeActualSpin:0},
+  upright: {spins:[180,360,540,720], tx:0, tz:0, off:0, oz:0},
+  alleyoop: {spins:[180,360,540], tx:0, tz:0, off:0, oz:0, pipeSpinDir:-1, pipeNoDisplayOffset:true, ssSpinDir:-1},
+  airtofakie: {spins:[0], tx:0, tz:0, off:0, oz:0, pipeActualSpin:0, pipeSwitchExit:true, ssSwitchExit:true},
   cork:  {spins:[360,540,720,900,1080,1260,1440], tx:0.35, tz:0.55, off:0.95, oz:0.35},
   rodeo: {spins:[360,540,720,900,1080], tx:0.85, tz:0.15, off:1.25, oz:0},
   misty: {spins:[540,720,900,1080,1260], tx:-0.85, tz:0.2, off:-1.25, oz:0},
@@ -143,7 +147,7 @@ function computeYaw(mode, pos){
 
 function evalFrame(mode, trickKey, spinSS, p, pipeSide=-1){
   const t = TRICKS[trickKey];
-  const spin = spinSS;
+  const spin = mode==='pipe' && t.pipeActualSpin !== undefined ? t.pipeActualSpin : spinSS;
   const pos = mode==='kicker' ? computeKicker(p) : computePipe(p, pipeSide);
   const sf = pos.sf;
   const tiltScale = Math.min(1, sf*2.4, (1-sf)*2.4);
@@ -161,8 +165,9 @@ function evalFrame(mode, trickKey, spinSS, p, pipeSide=-1){
     eu.set(t.tx*tiltScale + gBase, 0, t.tz*tiltScale - PIPE_SLOPE_RAD);
   }
   qT.setFromEuler(eu);
-  const spinSign = mode==='pipe' ? pos.side : 1;
-  const yaw = computeYaw(mode, pos);
+  const spinSign = mode==='pipe' ? pos.side * (t.pipeSpinDir || 1) : (t.ssSpinDir || 1);
+  const switchExit = (mode==='pipe' && t.pipeSwitchExit && !pos.inFlight && p>(1-G0)) || (mode==='kicker' && t.ssSwitchExit && !pos.inFlight && p>=0.88);
+  const yaw = computeYaw(mode, pos) + (switchExit ? Math.PI : 0);
   qS.setFromAxisAngle(Y, THREE.MathUtils.degToRad(spin*sf*spinSign) + yaw);
   qF.setFromAxisAngle(new THREE.Vector3(0,0,1), THREE.MathUtils.degToRad((t.flip||0)*sf));
   eu.set(t.off*tiltScale, 0, (t.oz||0)*tiltScale); qO.setFromEuler(eu);
@@ -198,7 +203,10 @@ function runCheck(mode){
         for(let i=0;i<=200;i++){
           const p = i/200;
           const r = evalFrame(mode, trickKey, spinSS, p, side ?? -1);
-          if(r.minClear < globalMin){ globalMin = r.minClear; globalWorst = {side, trickKey, spinSS, displaySpin:spinSS+(mode==='pipe'&&spinSS>0?180:0), p, ...r}; }
+          const displaySpin = mode==='pipe' && TRICKS[trickKey].pipeDisplaySpin !== undefined
+            ? TRICKS[trickKey].pipeDisplaySpin
+            : spinSS+(mode==='pipe'&&spinSS>0&&!TRICKS[trickKey].pipeNoDisplayOffset?180:0);
+          if(r.minClear < globalMin){ globalMin = r.minClear; globalWorst = {side, trickKey, spinSS, displaySpin, p, ...r}; }
           if(r.minClear < -0.02){ clips.push({side, trickKey, spinSS, p:p.toFixed(3), clear:r.minClear.toFixed(3)}); }
         }
       }
