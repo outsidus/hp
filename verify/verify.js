@@ -12,9 +12,10 @@
 //   2. grounded gap how far the skis sit from the snow while riding (should be a few cm, never a hover)
 //   3. continuity   hip position, hip speed and body orientation across the whole loop, with the
 //                   takeoff and landing instants reported separately
-//   4. combos       every trick and size chained into SS combos of 2 and HP combos of 8 (both first
-//                   walls, forward and switch first entry): the same clipping and continuity checks
-//                   over the whole run, plus position / orientation / stance jumps where hits join
+//   4. combos       every trick and size chained into SS combos of 2 and HP runs of a drop-in plus 8
+//                   hits (both first walls, forward and switch first entry): the same clipping and
+//                   continuity checks over the whole run, plus position / orientation / stance jumps
+//                   where the drop-in and the hits join
 const fs = require('fs');
 const path = require('path');
 const THREE = require('three');
@@ -38,10 +39,9 @@ const tmp = new THREE.Vector3();
 // no grab, and a grab on either side (a grab leans the body toward that side in the air)
 const GRABS = [null, {tgt:[0,0,0], side:1}, {tgt:[0,0,0], side:-1}];
 
-// what is actually drawn: the gap between the two kicker mounds is open air
+// what is actually drawn (on the kicker that includes the back face of the kicker and the table)
 function terrainY(mode, x, z){
   if(mode === 'pipe') return api.pipeWorldY(x, z);
-  if(x > api.RAMP_END && x < api.GAP_END) return -8;
   return api.groundY(x);
 }
 
@@ -170,9 +170,7 @@ for(const hk of [0.6, 1.0, 1.6]){
 // ---- 4. combos ----
 function comboTerrainY(C, x, z){
   if(C.mode === 'pipe') return api.pipeWorldY(x, z);
-  const n = C.segs.length, i = Math.min(n-1, Math.max(0, Math.floor((x-api.RUN_START)/api.KICKER_DX))), xl = x - i*api.KICKER_DX;
-  if(xl > api.RAMP_END && xl < api.GAP_END) return -8 + i*api.KICKER_DY;   // open gap of that kicker
-  return api.courseY(x, n);
+  return api.courseY(x, C.segs.length);
 }
 function runCombo(C, tag, acc){
   const N = 1500*C.segs.length;
@@ -187,9 +185,10 @@ function runCombo(C, tag, acc){
       tmp.copy(lp).applyMatrix4(leg.foot.matrixWorld);
       ski = Math.min(ski, tmp.y - comboTerrainY(C, tmp.x, tmp.z));
     }
-    if(ski < acc.ski.v) acc.ski = {v:ski, at:tag + ' hit ' + (pose.seg+1) + ' t=' + (i/N).toFixed(4) + (pose.inFlight ? ' (air)' : ' (snow)')};
+    if(ski < acc.ski.v) acc.ski = {v:ski, at:tag + ' seg ' + (pose.seg+1) + (C.segs[pose.seg].dropIn ? ' (drop-in)' : '') + ' t=' + (i/N).toFixed(4) + (pose.inFlight ? ' (air)' : ' (snow)')};
     if(ski < -0.05) acc.clips++;
-    if(!pose.inFlight){ acc.gapMin = Math.min(acc.gapMin, ski); acc.gapMax = Math.max(acc.gapMax, ski); }
+    // tipping in over the lip at the drop-in the skis are neither riding nor in an air
+    if(!pose.inFlight && !pose.hop){ acc.gapMin = Math.min(acc.gapMin, ski); acc.gapMax = Math.max(acc.gapMax, ski); }
     acc.frames++;
     if(prevPos){
       const d = pose.pos.distanceTo(prevPos);
@@ -245,9 +244,9 @@ for(const hk of [0.6, 1.0, 1.6]){
   for(let c=0; c*8 < V.length; c++){
     const items = []; for(let j=0;j<8;j++) items.push(V[(c*8+j*5) % V.length]);   // stride 5 mixes families within a run
     for(const side of [-1, 1]) for(const sw of [false, true])
-      runCombo(api.buildCombo('pipe', items, side, sw), 'HP combo ' + c + ' side=' + side + (sw ? ' switch-in' : ''), acc);
+      runCombo(api.buildCombo('pipe', items, side, sw, true), 'HP run ' + c + ' side=' + side + (sw ? ' switch-in' : ''), acc);
   }
-  reportCombo('HP combos of 8, heightK=' + hk, acc);
+  reportCombo('HP runs: drop-in + 8 hits, heightK=' + hk, acc);
 }
 console.log(fail ? '\nFAIL: clipping beyond -0.25, skis off the rail after landing, or a jump at takeoff/landing or between the hits of a combo' : '\nOK');
 process.exit(fail ? 1 : 0);

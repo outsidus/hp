@@ -214,7 +214,7 @@
   </details>
   <p class="note">출처: FIS World Cup Rules (Snowboard / Freestyle / Freeski / Ski Cross) 2026/27 2.7절 · FIS ICR 2026/27 3500절(대회 포맷) · FIS Snowboard &amp; Freeski Park &amp; Pipe Judges Handbook 8·9절. 위 내용은 이 문서들을 요약한 것이며, 정확한 규정과 수치는 원문을 확인해야 한다.</p>
 </section>
-<footer>Three.js(WebGL)로 제작. 드래그로 시점 회전 가능. 빨간 축 = 회전축, 파란 궤적 = 머리 경로. 킥커는 도약대·착지존이 각각 솟은 둔덕이고 그 사이가 뱅크(갭, 뚫린 공간)입니다. 파이프는 18° 다운힐 슬로프에 평행하게 절삭된 구조이며, 벽은 수직에서 24° 기운 곧은 벽입니다. 파란 선은 실제 대회처럼 벽 기준선과 립을 구분하기 위한 표시입니다. 채점 기준은 FIS ICR 2026/27, FIS World Cup Rules 2026/27, FIS Snowboard & Freeski Park & Pipe Judges Handbook을 바탕으로 요약했습니다. 열려면 인터넷 연결이 필요합니다(three.js를 CDN에서 불러옵니다).</footer>
+<footer>Three.js(WebGL)로 제작. 드래그로 시점 회전 가능. 빨간 축 = 회전축, 파란 궤적 = 머리 경로. 킥커는 인런부터 랜딩까지 하나로 이어진 바닥 위에 도약대가 서 있고, 도약대 뒷면과 랜딩 시작점(knuckle) 사이의 평평한 테이블 위가 뱅크(갭)입니다. 파이프는 18° 다운힐 슬로프에 평행하게 절삭된 구조이며, 벽은 수직에서 24° 기운 곧은 벽입니다. 파란 선은 실제 대회처럼 벽 기준선과 립을 구분하기 위한 표시입니다. 채점 기준은 FIS ICR 2026/27, FIS World Cup Rules 2026/27, FIS Snowboard & Freeski Park & Pipe Judges Handbook을 바탕으로 요약했습니다. 열려면 인터넷 연결이 필요합니다(three.js를 CDN에서 불러옵니다).</footer>
 <script>
 const c3d = document.getElementById('c3d');
 const BASE_W = 900, BASE_H = 460;
@@ -251,6 +251,8 @@ const STATIC_KO = {
   comboHP:'HP 콤보 (최대 8개)',
   comboSS:'SS 콤보 (최대 2개)',
   comboWord:'콤보',
+  dropWord:'드롭인', switchShort:'스위치', wallLeftFull:'왼쪽 벽 데크에서', wallRightFull:'오른쪽 벽 데크에서',
+  dropNote:'드롭인 — 런의 시작. 첫 기술을 뛰는 벽의 반대쪽 데크에서 몸을 낮췄다가 알리(팝)로 뛰어올라 립을 넘어 벽에 내려앉고, 플랫 바텀을 건너 첫 벽으로 간다. 첫 기술이 스위치 진입이면 드롭인도 스위치로 한다.',
   comboAdd:'＋ 현재 기술 추가',
   comboPlay:'▶ 콤보 재생',
   comboStop:'■ 단일 기술 보기',
@@ -282,7 +284,7 @@ const STATIC_KO = {
   pipeAlleyoop:'알리웁 방향 · 슬로프 하단쪽에서 상단쪽으로 회전',
   pipe180:'정방향 파이프 180 · 큰 회전 없이 벽을 넘김',
   pipeNormal:'정방향 회전 · 슬로프 높은쪽에서 낮은쪽으로 회전',
-  footer:'Three.js(WebGL)로 제작. 드래그로 시점 회전 가능. 빨간 축 = 회전축, 파란 궤적 = 머리 경로. 킥커는 도약대·착지존이 각각 솟은 둔덕이고 그 사이가 뱅크(갭, 뚫린 공간)입니다. 파이프는 18° 다운힐 슬로프에 평행하게 절삭된 구조이며, 벽은 수직에서 24° 기운 곧은 벽입니다. 파란 선은 실제 대회처럼 벽 기준선과 립을 구분하기 위한 표시입니다. 채점 기준은 FIS ICR 2026/27, FIS World Cup Rules 2026/27, FIS Snowboard & Freeski Park & Pipe Judges Handbook을 바탕으로 요약했습니다. 열려면 인터넷 연결이 필요합니다(three.js를 CDN에서 불러옵니다).'
+  footer:'Three.js(WebGL)로 제작. 드래그로 시점 회전 가능. 빨간 축 = 회전축, 파란 궤적 = 머리 경로. 킥커는 인런부터 랜딩까지 하나로 이어진 바닥 위에 도약대가 서 있고, 도약대 뒷면과 랜딩 시작점(knuckle) 사이의 평평한 테이블 위가 뱅크(갭)입니다. 파이프는 18° 다운힐 슬로프에 평행하게 절삭된 구조이며, 벽은 수직에서 24° 기운 곧은 벽입니다. 파란 선은 실제 대회처럼 벽 기준선과 립을 구분하기 위한 표시입니다. 채점 기준은 FIS ICR 2026/27, FIS World Cup Rules 2026/27, FIS Snowboard & Freeski Park & Pipe Judges Handbook을 바탕으로 요약했습니다. 열려면 인터넷 연결이 필요합니다(three.js를 CDN에서 불러옵니다).'
 };
 const STATIC_EN = {
   title:'Freestyle Ski Rotation and Flip 3D Comparison',
@@ -307,6 +309,8 @@ const STATIC_EN = {
   comboHP:'HP combo (up to 8)',
   comboSS:'SS combo (up to 2)',
   comboWord:'Combo',
+  dropWord:'Drop-in', switchShort:'switch', wallLeftFull:'from the left deck', wallRightFull:'from the right deck',
+  dropNote:'Drop-in — the start of the run. From the deck opposite the first hit the skier sinks, pops an ollie over the lip and comes down onto that wall, then rides down it and across the flat bottom to the first wall. If the first trick is entered switch, the drop-in is ridden switch too.',
   comboAdd:'+ Add current trick',
   comboPlay:'▶ Play combo',
   comboStop:'■ Single trick',
@@ -338,7 +342,7 @@ const STATIC_EN = {
   pipeAlleyoop:'Alley-oop direction · rotating from downhill side back toward uphill',
   pipe180:'Normal pipe 180 · crosses the wall with no large air spin',
   pipeNormal:'Normal rotation · turning from uphill side toward downhill',
-  footer:'Built with Three.js (WebGL). Drag to rotate the view. Red axis = rotation axis, blue trail = head path. The kicker and landing are separate raised snow mounds with an open bank/gap between them. The pipe is cut parallel to an 18° downhill slope, with straight walls leaned 24° from vertical. Blue lines mark wall reference lines and the lip, as in competition pipes. Judging notes summarize FIS ICR 2026/27, FIS World Cup Rules 2026/27, and the FIS Snowboard & Freeski Park & Pipe Judges Handbook. Internet access is required because three.js is loaded from a CDN.'
+  footer:'Built with Three.js (WebGL). Drag to rotate the view. Red axis = rotation axis, blue trail = head path. On the kicker course the base is one solid from in-run to landing with the kicker standing on it; the flat table between the back of the kicker and the knuckle is the bank/gap. The pipe is cut parallel to an 18° downhill slope, with straight walls leaned 24° from vertical. Blue lines mark wall reference lines and the lip, as in competition pipes. Judging notes summarize FIS ICR 2026/27, FIS World Cup Rules 2026/27, and the FIS Snowboard & Freeski Park & Pipe Judges Handbook. Internet access is required because three.js is loaded from a CDN.'
 };
 function S(k){ return (currentLang==='en' ? STATIC_EN : STATIC_KO)[k]; }
 const RULES_KO = document.querySelector('.rules').innerHTML;
@@ -480,29 +484,35 @@ function clamp01(v){ return Math.min(1, Math.max(0, v)); }
 function smooth(v){ v = clamp01(v); return v*v*(3-2*v); }
 function norm3(v){ const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
 
-// ---- terrain: kicker — takeoff mound and landing mound are separate raised features with an open gap between them ----
+// ---- terrain: kicker — one solid course with a kicker built on top of it ----
+// flat in-run -> ramp -> lip of the kicker, KICK_H above the table -> steep back face of the kicker
+// down to the table -> flat table (the gap the skier flies over) -> knuckle -> landing slope.
 // The ramp is a quintic with zero curvature at both ends: it leaves the flat in-run smoothly and is
 // straight at the lip, so the skier's speed does not twitch on entry and the launch direction is clean.
 const K = Math.tan(18*DEG);
 const TAKEOFF_DEG = 27, TAKEOFF_K = Math.tan(TAKEOFF_DEG*DEG);
-const LIP_H = 2.35, RUN_START = -18, RAMP_START = -15.5, RAMP_END = -5.5, GAP_END = -2.0;
+const TABLE_H = 2.35, KICK_H = 1.05, LIP_H = TABLE_H + KICK_H;   // table / knuckle height, kicker above it, lip
+const RUN_START = -20.5, RAMP_START = -18, RAMP_END = -7.0;       // RAMP_END is the lip
+const KICK_BACK = -6.6, GAP_END = -2.0;                           // foot of the kicker's back face, knuckle
 const LAND_TARGET_X = 9.5, RUNOUT_X = 19.5, LAND_END = 21;
 function groundY(x){
   if(x < RAMP_START) return 0;
-  if(x < RAMP_END){
+  if(x <= RAMP_END){
     const len = RAMP_END-RAMP_START, u = (x-RAMP_START)/len, u3 = u*u*u;
     return LIP_H*u3*(10-15*u+6*u*u) + TAKEOFF_K*len*u3*(-4+7*u-3*u*u);
   }
-  if(x < GAP_END) return LIP_H + TAKEOFF_K*(x-RAMP_END);
-  return LIP_H - K*(x-GAP_END);
+  if(x < KICK_BACK) return LIP_H - KICK_H*(x-RAMP_END)/(KICK_BACK-RAMP_END);
+  if(x < GAP_END) return TABLE_H;
+  return TABLE_H - K*(x-GAP_END);
 }
 function groundDy(x){
   if(x < RAMP_START) return 0;
-  if(x < RAMP_END){
+  if(x <= RAMP_END){
     const len = RAMP_END-RAMP_START, u = (x-RAMP_START)/len, u2 = u*u;
     return (LIP_H*30*u2*(1-u)*(1-u) + TAKEOFF_K*len*u2*(-12+28*u-15*u2))/len;
   }
-  if(x < GAP_END) return TAKEOFF_K;
+  if(x < KICK_BACK) return -KICK_H/(KICK_BACK-RAMP_END);
+  if(x < GAP_END) return 0;
   return -K;
 }
 // A second jump: past the run-out the landing slope eases back to level (zero curvature at both ends)
@@ -650,7 +660,7 @@ function buildKickerMotion(withConnector){
     const H0 = [RAMP_END + D0*n0[0], LIP_H + D0*n0[1]];
     // hip parabola meets the landing slope offset by the touchdown stance height
     const b = V0[0]*n1[0] + V0[1]*n1[1];
-    const c = (H0[0]-GAP_END)*n1[0] + (H0[1]-LIP_H)*n1[1] - D1;
+    const c = (H0[0]-GAP_END)*n1[0] + (H0[1]-TABLE_H)*n1[1] - D1;
     const aq = 0.5*g*n1[1];
     const tf = (b + Math.sqrt(b*b + 4*aq*c))/(2*aq);
     const HL = [H0[0]+V0[0]*tf, H0[1]+V0[1]*tf - 0.5*g*tf*tf];
@@ -665,7 +675,7 @@ function buildKickerMotion(withConnector){
   const NP = 300, dx = (RAMP_END-RUN_START)/NP, pre = [];
   let t = 0;
   for(let i=0;i<=NP;i++){
-    const x = RUN_START + dx*i;
+    const x = i===NP ? RAMP_END : RUN_START + dx*i;   // exactly the lip, never a hair past it
     if(i>0){ const xm = x-0.5*dx; t += Math.hypot(1, groundDy(xm))*dx/Math.sqrt(vin*vin - 2*g*groundY(xm)); }
     pre.push({t, x});
   }
@@ -820,7 +830,7 @@ function landsSwitch(M, trick, spinDeg, switchIn){
 
 function makePose(){
   return {pos:new THREE.Vector3(), quat:new THREE.Quaternion(), axisQuat:new THREE.Quaternion(),
-    sf:0, inFlight:false, tuck:0, a:0, hipRot:0, kneeRot:0, footRot:0, waist:0, grabAmt:0, total:0, seg:0};
+    sf:0, inFlight:false, tuck:0, a:0, hipRot:0, kneeRot:0, footRot:0, waist:0, grabAmt:0, total:0, seg:0, hop:false};
 }
 const _smp = {hip:[0,0,0], fwd:[1,0,0], n:[0,1,0], a:0};
 const _qA = new THREE.Quaternion(), _eu = new THREE.Euler(), _Y = new THREE.Vector3(0,1,0), _Z = new THREE.Vector3(0,0,1);
@@ -867,7 +877,7 @@ function computePose(M, trick, spinDeg, p, grabDef, out, switchIn){
     a = M.aFlight(t-M.tTo, sf);
   }
   out.pos.set(s.hip[0], s.hip[1], s.hip[2]);
-  out.sf = sf; out.inFlight = inFlight; out.tuck = tuck; out.a = a; out.grabAmt = grabAmt; out.total = total;
+  out.sf = sf; out.inFlight = inFlight; out.hop = false; out.tuck = tuck; out.a = a; out.grabAmt = grabAmt; out.total = total;
   out.hipRot = a + tuck*1.5; out.kneeRot = -2*a - tuck*2.6; out.footRot = a;
   out.waist = -tuck*0.5 - a*0.55;
   return out;
@@ -879,25 +889,108 @@ function applyPose(rig, pose){
   rig.upper.rotation.z = pose.waist;
 }
 
+// ---- pipe drop-in ----
+// The run starts on the deck above the wall opposite the first hit. The skier glides across the deck
+// toward the lip, sinks and pops (an ollie), flies over the lip and comes down onto the wall, then
+// rides down it and across the flat bottom to the first hit.
+// Md is the hit motion of the wall being dropped into: from the touchdown on, the drop-in follows the
+// path of that hit's ride-out, only slower. A drop-in arrives on the wall with far less speed than an
+// air does, so the ride-out is replayed at a rate that starts at r0 < 1 and reaches 1 on the centre
+// line, where the first hit takes over at its usual speed. (Like the kicker connector this is
+// steered, not energy-conserving: every hit of the run has the same amplitude.)
+// The ollie is a true ballistic flight: the pop is the leg extension rate at takeoff, as on the
+// kicker, and r0 and the takeoff point are solved so that the hip parabola meets the wall path at its
+// touchdown point with exactly the velocity of the slowed ride-out: the skier lands along the wall.
+const DROP_CROUCH = 0.85, DROP_EXT = 0.5, DROP_SINK = 0.8;   // ollie: crouch depth, extension time, time to sink
+const DROP_DECK_TIME = 1.5, DROP_START = 0.3, DROP_TUCK = 0.5, DROP_ABSORB = 0.5;
+function buildDropIn(Md){
+  const k = Math.tan(PIPE_SLOPE_RAD), g = GRAV;
+  // the ride-out of the hit, with the landing absorption toned down (the ollie is small)
+  const wall = u => {
+    const m = sampleMotion(Md.S, u, {hip:[0,0,0], fwd:[0,0,0], n:[0,0,0], a:0});
+    const a = A_RIDE + (m.a-A_RIDE)*DROP_ABSORB, dD = stanceD(a)-stanceD(m.a);
+    return {hip:[0,1,2].map(j=>m.hip[j]+dD*m.n[j]), fwd:m.fwd, n:m.n, a};
+  };
+  const tB = Md.tLand, tEnd = Md.T - Md.tHalf, e = 1e-3, B = wall(tB), B2 = wall(tB+e);
+  const VB = [0,1,2].map(j=>(B2.hip[j]-B.hip[j])/e);
+  const nD = norm3([k, 1, 0]), cs = crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK), D0 = stanceD(cs.a0);
+  // heights above the pipe floor line (y + k x, which falls freely whatever the down-pipe speed):
+  // the hip at takeoff over the deck, and on the wall at touchdown
+  const hA = WALL_H() + D0*(nD[1]+k*nD[0]), hB = B.hip[1] + k*B.hip[0], vp = cs.Ddot0*(nD[1]+k*nD[0]);
+  const T2 = (vp + Math.sqrt(vp*vp + 2*g*(hA-hB)))/g, T1 = DROP_DECK_TIME;
+  const r0 = Math.min(1, (vp - g*T2)/(VB[1]+k*VB[0]));
+  // takeoff velocity: the landing velocity run back through the flight
+  const VA = [r0*VB[0], r0*VB[1] + g*T2, r0*VB[2]];
+  const PA = [B.hip[0]-VA[0]*T2, B.hip[1]-VA[1]*T2+0.5*g*T2*T2, B.hip[2]-VA[2]*T2];
+  // on the deck: the same velocity without the pop, from a slow start; the legs sink and extend
+  const Vd = [0,1,2].map(j=>VA[j]-cs.Ddot0*nD[j]), PC = [0,1,2].map(j=>PA[j]-D0*nD[j]), fd = norm3(Vd);
+  const S = [], N1 = 450, N2 = 240, N3 = 260;   // the quick pop needs fine steps on the deck
+  const W = t => { const q = t/T1; return DROP_START*t + (1-DROP_START)*T1*(q*q*q - q*q*q*q/2); };
+  for(let i=0;i<N1;i++){
+    const t = T1*i/N1, d = W(t)-W(T1), a = cs.aPre(t-T1), D = stanceD(a);
+    S.push({t, hip:[0,1,2].map(j=>PC[j]+Vd[j]*d+D*nD[j]), fwd:fd, n:nD, a});
+  }
+  // the ollie: legs finish extending, tuck over the lip, then reach for the wall
+  for(let i=0;i<N2;i++){
+    const q = i/N2, tau = T2*q, w = q*q*q*(10-15*q+6*q*q);
+    const aAir = Math.max(cs.aPre(tau), DROP_TUCK*16*q*q*(1-q)*(1-q));
+    S.push({t:T1+tau,
+      hip:[PA[0]+VA[0]*tau, PA[1]+VA[1]*tau-0.5*g*tau*tau, PA[2]+VA[2]*tau],
+      fwd:norm3([VA[0], VA[1]-g*tau, VA[2]]),
+      n:norm3([0,1,2].map(j=>nD[j]+(B.n[j]-nD[j])*w)),
+      a:aAir + (B.a-aAir)*smooth((q-0.7)/0.3)});
+  }
+  // down the wall and across the flat: rate r0 + (1-r0)(1-(1-q)^2), most of the gain on the wall
+  const Tw = (tEnd-tB)/(r0 + (1-r0)*2/3);
+  for(let i=0;i<=N3;i++){
+    const q = i/N3, u = tB + Tw*(r0*q + (1-r0)*(q - (1-Math.pow(1-q,3))/3));
+    const m = wall(Math.min(tEnd, u));
+    S.push({t:T1+T2+Tw*q, hip:m.hip, fwd:m.fwd, n:m.n, a:m.a});
+  }
+  return {mode:'pipe', dropIn:true, side:Md.side, S, T:T1+T2+Tw, tHopA:T1, tHopB:T1+T2, rate0:r0,
+    info:{pop:cs.Ddot0, rise:vp*vp/(2*g), takeoffBack:Math.abs(PC[2])-COPING_A()},
+    xStart:S[0].hip[0], xEnd:Md.info.x0 + Md.info.vx*tEnd};
+}
+// On the way in the skier just rides or flies: skis along the direction of travel, forward or switch.
+function computeDropInPose(D, t, out, switchIn){
+  const s = sampleMotion(D.S, Math.min(D.T, Math.max(0, t)), _smp);
+  basisQuat(s.fwd, s.n, out.axisQuat);
+  out.quat.copy(out.axisQuat).multiply(_qA.setFromAxisAngle(_Y, switchIn ? Math.PI : 0));
+  out.pos.set(s.hip[0], s.hip[1], s.hip[2]);
+  out.sf = 0; out.inFlight = false; out.hop = t > D.tHopA && t < D.tHopB;
+  out.tuck = 0; out.a = s.a; out.grabAmt = 0; out.total = 0;
+  out.hipRot = s.a; out.kneeRot = -2*s.a; out.footRot = s.a; out.waist = -s.a*0.55;
+  return out;
+}
+
 // ---- combos: several hits ridden in a row ----
 // items: [{trick, spin, grab}] in riding order. A single trick is simply a combo of one.
+// Each segment carries `item`, its index in items (-1 for the pipe drop-in that may come first).
 // Pipe: the hits alternate walls, starting on firstSide's wall, and are joined on the centre line of
 // the flat bottom, where both neighbours have the same position, velocity and stance.
 // Kicker: every jump but the last rides on through the connector into the next in-run.
 // How the skier lands (forward or switch) is how they ride into the next hit.
-function buildCombo(mode, items, firstSide, firstSwitch){
+function buildCombo(mode, items, firstSide, firstSwitch, dropIn){
   const segs = []; let t0 = 0, sw = !!firstSwitch;
-  const add = (M, ta, tb, off, side, it) => {
-    segs.push({M, ta, tb, t0, off, side, switchIn:sw, trick:it.trick, spin:it.spin, grab:it.grab||null});
+  const add = (M, ta, tb, off, side, it, item) => {
+    segs.push({M, ta, tb, t0, off, side, switchIn:sw, item, trick:it.trick, spin:it.spin, grab:it.grab||null});
     t0 += tb-ta; sw = landsSwitch(M, it.trick, it.spin, sw);
   };
   if(mode==='pipe'){
-    const Ms = {}; let side = firstSide, xEnd = 0;
+    const Ms = {}, get = sd => Ms[sd] || (Ms[sd] = buildPipeMotion(sd));
+    let side = firstSide, xEnd = 0;
+    if(dropIn){
+      // dropped in from the wall opposite the first hit, forward or switch as the first trick is entered
+      // and placed so that the first hit stays where a single hit is ridden
+      const D = buildDropIn(get(-firstSide)), M0 = get(firstSide), ox = M0.info.x0 + M0.info.vx*M0.tHalf - D.xEnd;
+      segs.push({M:D, ta:0, tb:D.T, t0:0, off:[ox, pipeBaseY(ox), 0], side:-firstSide, switchIn:sw, item:-1, dropIn:true, trick:null, spin:0, grab:null});
+      t0 = D.T; xEnd = D.xEnd + ox;
+    }
     items.forEach((it, i)=>{
-      const M = Ms[side] || (Ms[side] = buildPipeMotion(side));
-      const ta = i===0 ? 0 : M.tHalf, tb = i===items.length-1 ? M.T : M.T-M.tHalf;
-      const ox = i===0 ? 0 : xEnd - (M.info.x0 + M.info.vx*ta);
-      add(M, ta, tb, [ox, pipeBaseY(ox), 0], side, it);
+      const M = get(side), first = i===0 && !dropIn;
+      const ta = first ? 0 : M.tHalf, tb = i===items.length-1 ? M.T : M.T-M.tHalf;
+      const ox = first ? 0 : xEnd - (M.info.x0 + M.info.vx*ta);
+      add(M, ta, tb, [ox, pipeBaseY(ox), 0], side, it, i);
       xEnd = ox + M.info.x0 + M.info.vx*tb; side = -side;
     });
   } else {
@@ -905,7 +998,7 @@ function buildCombo(mode, items, firstSide, firstSwitch){
     items.forEach((it, i)=>{
       const M = i===items.length-1 ? (Ml || (Ml = buildKickerMotion(false))) : (Mc || (Mc = buildKickerMotion(true)));
       if(i===0 && it.trick.ssSwitchExit) sw = true;   // the kicker's "switch air" is ridden in switch
-      add(M, 0, M.T, [i*KICKER_DX, i*KICKER_DY, 0], 0, it);
+      add(M, 0, M.T, [i*KICKER_DX, i*KICKER_DY, 0], 0, it, i);
     });
   }
   return {mode, segs, T:t0, landsSwitch:sw};
@@ -913,7 +1006,8 @@ function buildCombo(mode, items, firstSide, firstSwitch){
 function comboSegIndex(C, t){ let i = 0; while(i < C.segs.length-1 && t >= C.segs[i+1].t0) i++; return i; }
 function computeComboPose(C, t, out){
   const i = comboSegIndex(C, t), g = C.segs[i];
-  computePose(g.M, g.trick, g.spin, (g.ta+(t-g.t0))/g.M.T, g.grab, out, g.switchIn);
+  if(g.dropIn) computeDropInPose(g.M, g.ta+(t-g.t0), out, g.switchIn);
+  else computePose(g.M, g.trick, g.spin, (g.ta+(t-g.t0))/g.M.T, g.grab, out, g.switchIn);
   out.pos.x += g.off[0]; out.pos.y += g.off[1]; out.pos.z += g.off[2];
   out.seg = i;
   return out;
@@ -926,28 +1020,33 @@ function comboHip(C, t, out){
 }
 // ===== MOTION CORE END =====
 
-// kicker takeoff mound + landing mound (two separate solids with a true gap between)
-const shapeTake = new THREE.Shape();
-shapeTake.moveTo(-18, groundY(-18));
-shapeTake.lineTo(RAMP_START, groundY(RAMP_START));
-for(let x=RAMP_START+0.7; x<=RAMP_END; x+=0.7) shapeTake.lineTo(x, groundY(x));
-shapeTake.lineTo(RAMP_END, groundY(RAMP_END));
-shapeTake.lineTo(RAMP_END, -8); shapeTake.lineTo(-18, -8); shapeTake.closePath();
-const shapeLand = new THREE.Shape();
-shapeLand.moveTo(GAP_END, groundY(GAP_END));
-for(let x=GAP_END+0.7; x<=LAND_END; x+=0.7) shapeLand.lineTo(x, groundY(x));
-shapeLand.lineTo(LAND_END, groundY(LAND_END));
-shapeLand.lineTo(LAND_END, -8); shapeLand.lineTo(GAP_END, -8); shapeLand.closePath();
-function makeSlopeMesh(shape){
+// kicker course: one solid base (in-run, table, landing) and the kicker standing on it at the takeoff
+let KICK_FRONT = RAMP_START;   // where the ramp rises above table height: the kicker starts here
+{ let lo = RAMP_START, hi = RAMP_END; for(let i=0;i<50;i++){ const m = (lo+hi)/2; if(groundY(m) < TABLE_H) lo = m; else hi = m; } KICK_FRONT = (lo+hi)/2; }
+const baseY = x => x > KICK_FRONT && x < GAP_END ? TABLE_H : groundY(x);
+const shapeTake = new THREE.Shape();   // the base
+shapeTake.moveTo(RUN_START, 0);
+for(let x=RAMP_START; x<KICK_FRONT; x+=0.5) shapeTake.lineTo(x, groundY(x));
+shapeTake.lineTo(KICK_FRONT, TABLE_H); shapeTake.lineTo(GAP_END, TABLE_H);
+for(let x=GAP_END+0.7; x<LAND_END; x+=0.7) shapeTake.lineTo(x, groundY(x));
+shapeTake.lineTo(LAND_END, groundY(LAND_END));
+shapeTake.lineTo(LAND_END, -8); shapeTake.lineTo(RUN_START, -8); shapeTake.closePath();
+const shapeLand = new THREE.Shape();   // the kicker
+shapeLand.moveTo(KICK_FRONT, TABLE_H);
+for(let x=KICK_FRONT+0.25; x<RAMP_END; x+=0.25) shapeLand.lineTo(x, groundY(x));
+shapeLand.lineTo(RAMP_END, LIP_H); shapeLand.lineTo(KICK_BACK, TABLE_H); shapeLand.closePath();
+function makeSlopeMesh(shape, color){
   const geo = new THREE.ExtrudeGeometry(shape, {depth:9, bevelEnabled:false});
   geo.translate(0,0,-4.5);
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color:0xE6F1FB}));
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color:color || 0xE6F1FB}));
 }
-const slopeTake = makeSlopeMesh(shapeTake), slopeLand = makeSlopeMesh(shapeLand);
+const slopeTake = makeSlopeMesh(shapeTake), slopeLand = makeSlopeMesh(shapeLand, 0xC4DBF3);
 scene.add(slopeTake); scene.add(slopeLand);
 const slopeStripePts = [];
-for(let x=-18; x<=RAMP_END; x+=0.9) slopeStripePts.push(new THREE.Vector3(x, groundY(x)+0.006, -4.5), new THREE.Vector3(x, groundY(x)+0.006, 4.5));
-for(let x=GAP_END; x<=LAND_END; x+=0.9) slopeStripePts.push(new THREE.Vector3(x, groundY(x)+0.006, -4.5), new THREE.Vector3(x, groundY(x)+0.006, 4.5));
+for(let x=RUN_START; x<=LAND_END; x+=0.9){
+  if(x > RAMP_END && x < KICK_BACK) continue;   // not on the back face
+  slopeStripePts.push(new THREE.Vector3(x, groundY(x)+0.006, -4.5), new THREE.Vector3(x, groundY(x)+0.006, 4.5));
+}
 const slopeStripes = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(slopeStripePts), new THREE.LineBasicMaterial({color:0x85B7EB, transparent:true, opacity:0.5}));
 scene.add(slopeStripes);
 const lip = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,9), new THREE.MeshBasicMaterial({color:0xEF9F27}));
@@ -956,11 +1055,70 @@ scene.add(lip);
 const landMark = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,9), new THREE.MeshBasicMaterial({color:0xD85A30}));
 landMark.position.set(GAP_END, groundY(GAP_END)+0.04, 0);
 scene.add(landMark);
-// second kicker for SS combos: the same two mounds one module further on, and the connector between them
+// ---- sponsor banners ----
+// Painted on canvases, text only. `cells` lists what stands side by side on one board: a style name,
+// or [style, weight] for a cell that is wider than its neighbours.
+const AD_STYLES = {
+  ko:     {text:'한겨울', bg:'#0C447C', fg:'#FFFFFF'},
+  koInv:  {text:'한겨울', bg:'#FFFFFF', fg:'#0C447C'},
+  tube:   {text:'한결튜브', bg:'#D85A30', fg:'#FFFFFF'},
+  duo:    {text:'한겨울 · 한결튜브', bg:'#0C447C', fg:'#FFFFFF'},
+  handle: {text:'@deepWinterStory', bg:'#B5D4F4', fg:'#0C447C'},
+  url:    {text:'youtube.com/@deepwinterstory', bg:'#FFFFFF', fg:'#0C447C'}
+};
+const adTextures = {};
+function adTexture(cells, aspect){
+  const H = 256, W = Math.min(4096, Math.round(H*aspect)), key = JSON.stringify(cells) + '|' + W;
+  if(adTextures[key]) return adTextures[key];
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), list = cells.map(c=>typeof c === 'string' ? [c, 1] : c);
+  const total = list.reduce((sum, c)=>sum+c[1], 0);
+  const font = px => 'bold ' + px + 'px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  let x0 = 0;
+  list.forEach(([kind, weight])=>{
+    const st = AD_STYLES[kind], cw = W*weight/total;
+    ctx.fillStyle = st.bg; ctx.fillRect(x0, 0, cw, H);
+    ctx.fillStyle = st.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let px = H*0.56; ctx.font = font(px);
+    const tw = ctx.measureText(st.text).width;
+    if(tw > cw*0.86){ px *= cw*0.86/tw; ctx.font = font(px); }
+    ctx.fillText(st.text, x0+cw/2, H*0.53);
+    x0 += cw;
+  });
+  ctx.strokeStyle = '#0C447C'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W-8, H-8);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return adTextures[key] = tex;
+}
+// A board w x h centred at c. It reads left to right along `right`, stands along `upv`, and faces right x upv.
+function adBoard(cells, w, h, c, right, upv){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:adTexture(cells, w/h)}));
+  const bx = new THREE.Vector3().fromArray(right).normalize(), by = new THREE.Vector3().fromArray(upv).normalize();
+  const bz = new THREE.Vector3().crossVectors(bx, by);
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
+  m.position.fromArray(c).addScaledVector(bz, 0.02);
+  return m;
+}
+// kicker: on the back wall of the kicker (read from the landing side) and on both flanks of the mound
+const kickerAds = new THREE.Group();
+{
+  const bl = Math.hypot(KICK_BACK-RAMP_END, KICK_H);
+  kickerAds.add(adBoard(['ko','tube','koInv','tube','ko'], 8.6, bl*0.86, [(RAMP_END+KICK_BACK)/2, (LIP_H+TABLE_H)/2, 0], [0,0,-1], [RAMP_END-KICK_BACK, KICK_H, 0]));
+  const beta = Math.atan(K), cb = Math.cos(beta), sb = Math.sin(beta);
+  for(const sgn of [1, -1]){
+    // under the kicker and the table
+    kickerAds.add(adBoard(['duo'], GAP_END-0.3-KICK_FRONT, 1.3, [(KICK_FRONT+GAP_END-0.3)/2, TABLE_H-0.8, sgn*4.5], [sgn,0,0], [0,1,0]));
+    // along the landing, following the slope
+    const xm = 6.5;
+    kickerAds.add(adBoard(['tube', ['url', 2.4], 'ko'], 11, 1.3, [xm - 0.8*sb, groundY(xm) - 0.8*cb, sgn*4.5], [sgn*cb, -sgn*sb, 0], [sb, cb, 0]));
+  }
+}
+scene.add(kickerAds);
+// second kicker for SS combos: the same course one module further on, and the connector between them
 const kicker2 = new THREE.Group();
 {
   const mod = new THREE.Group(); mod.position.set(KICKER_DX, KICKER_DY, 0);
-  [slopeTake, slopeLand, slopeStripes, lip, landMark].forEach(o=>mod.add(o.clone()));
+  [slopeTake, slopeLand, slopeStripes, lip, landMark, kickerAds].forEach(o=>mod.add(o.clone()));
   kicker2.add(mod);
   const xa = LAND_END, xb = RUN_START+KICKER_DX, shapeConn = new THREE.Shape();
   shapeConn.moveTo(xa, courseY(xa, 2));
@@ -1002,15 +1160,16 @@ const LABEL_TEXT = {
   en:{kicker:'Kicker', gap:'Bank / Gap', slope:'Slope 18°', pipeL:'Left wall 24°', pipeR:'Right wall 24°', lip:'Lip / Takeoff'}
 };
 const kickerLabel = labelSprite(LABEL_TEXT.ko.kicker);
-kickerLabel.position.set(-10.5, groundY(-10.5)+1.7, 3.2);
+kickerLabel.position.set(RAMP_END-2.2, LIP_H+1.2, 3.2);
 scene.add(kickerLabel);
 const gapLabel = labelSprite(LABEL_TEXT.ko.gap);
-gapLabel.position.set((RAMP_END+GAP_END)/2, groundY(RAMP_END)+1.9, 3.4);
+gapLabel.position.set((KICK_BACK+GAP_END)/2, TABLE_H+1.0, 3.4);
 scene.add(gapLabel);
 const slopeLabel = labelSprite(LABEL_TEXT.ko.slope);
 slopeLabel.position.set(3, groundY(3)+1.3, 3.4);
 scene.add(slopeLabel);
 
+let pipeAdsL = null, pipeAdsR = null;   // banner fences along the outer edge of each deck
 let pipeMeshL = null, pipeMeshR = null, pipeStripesL = null, pipeStripesR = null, bgSlope = null, bgSlopeStripes = null, pipeSlopeGuide = null;
 let pipeSlopeGuideOn = true, pipeNearTransparent = false, pipeHideIdleWall = false;
 let pipeSide = -1; // -1 = the hit is on the right wall (+z), +1 = on the left wall (-z), as seen looking down the pipe. One hit per loop.
@@ -1018,7 +1177,8 @@ const pipeLabelL = labelSprite(LABEL_TEXT.ko.pipeL); pipeLabelL.visible=false; s
 const pipeLabelR = labelSprite(LABEL_TEXT.ko.pipeR); pipeLabelR.visible=false; scene.add(pipeLabelR);
 const lipLabelP = labelSprite(LABEL_TEXT.ko.lip); lipLabelP.visible=false; scene.add(lipLabelP);
 const PIPE_HALF = 11;
-let pipeX0 = -PIPE_HALF, pipeX1 = PIPE_HALF; // the pipe is drawn longer when a combo needs it
+let pipeX0 = -PIPE_HALF, pipeX1 = PIPE_HALF; // the pipe is drawn longer when a run needs it
+const DECK_W = 4;                              // deck beside each lip, wide enough for the drop-in
 function updatePipeVisibility(){
   if(!pipeMeshL || !pipeMeshR) return;
   const pipeVis = mode === 'pipe';
@@ -1034,6 +1194,11 @@ function updatePipeVisibility(){
     if(!group) return;
     group.visible = pipeVis && !(pipeHideIdleWall && sign !== activeWallSign);
   });
+  // the banners go with their wall, and step aside when the near wall is made see-through
+  [{group:pipeAdsL, sign:-1}, {group:pipeAdsR, sign:1}].forEach(({group, sign})=>{
+    if(!group) return;
+    group.visible = pipeVis && !(pipeHideIdleWall && sign !== activeWallSign) && !(pipeNearTransparent && sign === nearWallSign);
+  });
   if(bgSlope) bgSlope.visible = pipeVis;
   if(bgSlopeStripes) bgSlopeStripes.visible = pipeVis;
   if(pipeSlopeGuide) pipeSlopeGuide.visible = pipeVis && pipeSlopeGuideOn;
@@ -1047,7 +1212,7 @@ function rebuildPipe(){
   if(bgSlopeStripes){ scene.remove(bgSlopeStripes); bgSlopeStripes.geometry.dispose(); }
   if(pipeSlopeGuide){ pipeSlopeGuide.children.forEach(c=>{ if(c.geometry) c.geometry.dispose(); }); scene.remove(pipeSlopeGuide); }
   const ca = COPING_A();
-  const cross = []; for(let z=-ca-3; z<=ca+3; z+=0.4){ cross.push([z, pipeY(z)]); }
+  const cross = []; for(let z=-ca-DECK_W; z<=ca+DECK_W; z+=0.4){ cross.push([z, pipeY(z)]); }
   function makePipeMesh(zMin, zMax){
     const ppos=[], pidx=[];
     const sideCross = cross.filter(([z])=>z>=zMin && z<=zMax);
@@ -1078,14 +1243,14 @@ function rebuildPipe(){
     scene.add(mesh);
     return mesh;
   }
-  pipeMeshL = makePipeMesh(-ca-3, 0);
-  pipeMeshR = makePipeMesh(0, ca+3);
+  pipeMeshL = makePipeMesh(-ca-DECK_W, 0);
+  pipeMeshR = makePipeMesh(0, ca+DECK_W);
   function makePipeStripeGroup(zMin, zMax){
     const group = new THREE.Group();
     const mat = new THREE.LineBasicMaterial({color:0x378ADD, transparent:true, opacity:0.72});
     const lipMat = new THREE.LineBasicMaterial({color:0x1B6FC9, transparent:true, opacity:0.95});
     const lipZ = zMin < 0 ? -ca : ca;
-    const deckZ = zMin < 0 ? -ca-3 : ca+3;
+    const deckZ = zMin < 0 ? -ca-DECK_W : ca+DECK_W;
     const sideCross = cross.filter(([z])=>z>=zMin && z<=zMax);
     for(let x=pipeX0; x<=pipeX1; x+=1.6){
       const pts = sideCross.map(([z])=>new THREE.Vector3(x, pipeWorldY(x,z)+0.025, z));
@@ -1105,15 +1270,34 @@ function rebuildPipe(){
     group.visible = (mode==='pipe'); scene.add(group);
     return group;
   }
-  pipeStripesL = makePipeStripeGroup(-ca-3, 0);
-  pipeStripesR = makePipeStripeGroup(0, ca+3);
+  pipeStripesL = makePipeStripeGroup(-ca-DECK_W, 0);
+  pipeStripesR = makePipeStripeGroup(0, ca+DECK_W);
+  // banner fence standing on the outer edge of each deck. Every board has two faces, so it reads the
+  // right way round from inside the pipe and from outside. The boards sit on a fixed grid along the
+  // pipe, so they do not shift when the pipe is drawn longer.
+  [pipeAdsL, pipeAdsR].forEach(g=>{ if(g){ g.children.forEach(c=>{ c.geometry.dispose(); c.material.dispose(); }); scene.remove(g); } });
+  function makePipeAds(sign){
+    const g = new THREE.Group(), kp = Math.tan(PIPE_SLOPE_RAD), len = 7, pitch = 7.6, h = 1.1;
+    const kinds = [['ko','koInv','ko','koInv'], [['url', 1]], ['tube','ko','tube'], ['duo'], ['koInv','ko','koInv','ko'], ['tube','handle']];
+    const upv = [kp, 1, 0], ul = Math.hypot(kp, 1), lift = (0.1 + h/2)/ul;
+    for(let i=Math.floor(pipeX0/pitch); i*pitch < pipeX1; i++){
+      const x = (i+0.5)*pitch;
+      if(x-len/2 < pipeX0 || x+len/2 > pipeX1) continue;
+      const c = [x + kp*lift, pipeBaseY(x) + WALL_H() + lift, sign*(ca+DECK_W)], cells = kinds[((i%kinds.length)+kinds.length)%kinds.length];
+      g.add(adBoard(cells, len, h, c, [1, -kp, 0], upv));     // faces +z
+      g.add(adBoard(cells, len, h, c, [-1, kp, 0], upv));     // faces -z
+    }
+    g.visible = (mode==='pipe'); scene.add(g);
+    return g;
+  }
+  pipeAdsL = makePipeAds(-1); pipeAdsR = makePipeAds(1);
   pipeLabelL.position.set(0, pipeWorldY(0,-ca)+0.6, -ca); pipeLabelL.visible = (mode==='pipe');
   pipeLabelR.position.set(0, pipeWorldY(0,ca)+0.6, ca); pipeLabelR.visible = (mode==='pipe');
   lipLabelP.position.set(0, pipeWorldY(0,ca-0.5)+1.4, ca-0.5); lipLabelP.visible = (mode==='pipe');
   // surrounding hillside uses the same pitch as the pipe, so the halfpipe is visibly cut into the slope
   const tiltK = Math.tan(PIPE_SLOPE_RAD);
   const yAt = x => -tiltK*x - 0.25;
-  const x0=pipeX0-21, x1=pipeX1+21, zz0=-ca-3, zz1=ca+3;
+  const x0=pipeX0-21, x1=pipeX1+21, zz0=-ca-DECK_W, zz1=ca+DECK_W;
   const bgGeo = new THREE.BufferGeometry();
   bgGeo.setAttribute('position', new THREE.Float32BufferAttribute([
     x0,yAt(x0),zz0,  x1,yAt(x1),zz0,  x1,yAt(x1),zz1,
@@ -1198,18 +1382,19 @@ const combos = {kicker:{items:[], side:0, sw:false}, pipe:{items:[], side:-1, sw
 const pose = makePose(), _pathV = new THREE.Vector3();
 function refreshPlan(){
   const cb = combos[mode];
-  planC = cb.items.length ? buildCombo(mode, cb.items.map(it=>({trick:TRICKS[it.key], spin:it.spin, grab:GRABS[it.grab]})), cb.side, cb.sw) : null;
+  planC = cb.items.length ? buildCombo(mode, cb.items.map(it=>({trick:TRICKS[it.key], spin:it.spin, grab:GRABS[it.grab]})), cb.side, cb.sw, mode==='pipe') : null;
 }
 function rebuildMotion(){
   M = mode==='kicker' ? buildKickerMotion() : buildPipeMotion(pipeSide);
   refreshPlan();
   if(!planC) comboOn = false;
-  C = comboOn ? planC : buildCombo(mode, [{trick:TRICKS[cur], spin:selectedSpinSS[cur], grab:null}], pipeSide, false);
+  C = comboOn ? planC : buildCombo(mode, [{trick:TRICKS[cur], spin:selectedSpinSS[cur], grab:null}], pipeSide, false, mode==='pipe');
   shownSeg = 0;
   // terrain a combo needs: a longer pipe, or the second kicker
   if(mode==='pipe'){
     const g = C.segs[C.segs.length-1], need = Math.max(PIPE_HALF, Math.ceil(g.off[0] + g.M.info.x0 + g.M.info.vx*g.tb + 6));
-    if(need !== pipeX1){ pipeX1 = need; rebuildPipe(); }
+    const d = C.segs[0], need0 = d.dropIn ? Math.min(-PIPE_HALF, Math.floor(d.off[0] + d.M.xStart - 6)) : -PIPE_HALF;
+    if(need !== pipeX1 || need0 !== pipeX0){ pipeX1 = need; pipeX0 = need0; rebuildPipe(); }
   }
   kicker2.visible = mode==='kicker' && C.segs.length > 1;
   if(C.segs.length < 2){ followX = 0; followY = 0; }
@@ -1377,13 +1562,22 @@ function updateSpinSelect(){
     box.appendChild(b);
   });
 }
+function dropInText(g, sw){
+  return S('dropWord') + ' · ' + S(g.side===1 ? 'wallLeftFull' : 'wallRightFull') + ' · ' + S(sw ? 'entrySw' : 'entryFwd');
+}
 // describes the selected trick, or the hit being ridden while a combo plays
 function updateSpinDesc(){
   let k = cur, spin = selectedSpinSS[cur], sw = ridesInSwitch(cur), side = pipeSide, Mx = M, pre = '';
   if(comboOn){
-    const g = C.segs[shownSeg], it = combos[mode].items[shownSeg];
+    const g = C.segs[shownSeg].dropIn ? C.segs[shownSeg+1] : C.segs[shownSeg], it = combos[mode].items[g.item];
     k = it.key; spin = it.spin; sw = g.switchIn; side = g.side; Mx = g.M;
-    pre = S('comboWord') + ' ' + (shownSeg+1) + '/' + C.segs.length + ' · ';
+    pre = S('comboWord') + ' ' + (g.item+1) + '/' + combos[mode].items.length + ' · ';
+  }
+  const d = C.segs[shownSeg];
+  if(d.dropIn){ // riding in: say where from and how, then what it leads to
+    document.getElementById('spinDesc').textContent = dropInText(d, sw) + ' → ' + pre + labelFor(k, spin, sw);
+    document.getElementById('desc').textContent = S('dropNote');
+    return;
   }
   document.getElementById('spinDesc').textContent = pre + describe(Mx, k, spin, sw, side, comboOn);
   document.getElementById('desc').textContent = labelFor(k, spin, sw) + ' — ' + trickNote(k);
@@ -1447,9 +1641,17 @@ function updateComboUI(){
   const box = document.getElementById('comboList');
   box.innerHTML = '';
   if(!planC) return;
-  planC.segs.forEach((g, i)=>{
-    const it = cb.items[i], b = document.createElement('button');
-    b.className = 'chip' + (comboOn && i===shownSeg ? ' active' : '');
+  planC.segs.forEach((g, si)=>{
+    const b = document.createElement('button'), on = comboOn && si===shownSeg;
+    if(g.dropIn){ // where the run starts: follows from the first trick, so it is not an item to remove
+      b.className = 'chip' + (on ? ' active' : ''); b.disabled = true;
+      b.textContent = S('dropWord') + ' · ' + S(g.side===1 ? 'wallL' : 'wallR') + (g.switchIn ? ' · ' + S('switchShort') : '');
+      b.title = dropInText(g, g.switchIn);
+      box.appendChild(b);
+      return;
+    }
+    const i = g.item, it = cb.items[i];
+    b.className = 'chip' + (on ? ' active' : '');
     b.textContent = (i+1) + '. ' + (mode==='pipe' ? S(g.side===1 ? 'wallL' : 'wallR') + ' · ' : '') + labelFor(it.key, it.spin, g.switchIn) + '  ×';
     b.title = describe(g.M, it.key, it.spin, g.switchIn, g.side, true);
     b.onclick = ()=>{ cb.items.splice(i, 1); comboChanged(comboOn); };
@@ -1502,11 +1704,11 @@ document.getElementById('comboClear').onclick = ()=>{ combos[mode].items = []; c
 
 const MODE_DESC = {
   ko: {
-    kicker: '빅에어/슬로프스타일 킥커 — 도약대(킥커)는 립까지 완만하게 서고, 착지존 상단은 립 높이에서 눈으로 채워진 독립된 랜딩 둔덕이다. 립(주황 선)과 착지 시작점(빨간 선) 사이는 바닥 없이 뚫린 뱅크(갭)이다. 스키어는 인런의 속도를 그대로 가지고 립의 접선 방향으로 떠올라 포물선으로 날고, 착지 순간에는 다리로 충격을 흡수한 뒤 같은 속도로 랜딩 슬로프를 타고 내려간다.',
+    kicker: '빅에어/슬로프스타일 킥커 — 인런부터 랜딩까지 바닥이 하나로 이어져 있고, 도약대(킥커)는 그 위에 서서 립이 테이블보다 높다. 도약대 뒷면은 가파르게 테이블로 떨어지고, 립(주황 선)과 랜딩 시작점 knuckle(빨간 선) 사이의 평평한 테이블 위가 날아서 넘는 뱅크(갭)이다. 스키어는 인런의 속도를 그대로 가지고 립의 접선 방향으로 떠올라 포물선으로 날고, 착지 순간에는 다리로 충격을 흡수한 뒤 같은 속도로 랜딩 슬로프를 타고 내려간다.',
     pipe: '하프파이프 — 기술을 할 벽(왼쪽/오른쪽)을 고르면 반대쪽에서 플랫 바텀을 건너와 그 벽에서 뛴다. 왼쪽 벽과 오른쪽 벽의 기술은 서로 거울상이라 회전 방향이 반대다. 벽은 수직에서 24° 정도 기울어진 거의 곧은 벽이다. 플랫 바텀을 가로질러 트랜지션에서 눌렀다가 벽을 타고 오르며 다리를 펴고, 벽을 오르던 속도 그대로 립을 떠나 파이프 아래쪽으로 흘러가며 같은 벽 상단에 다시 내려앉는다. 에어가 아닐 때는 스키 플레이트가 항상 실제 진행 방향과 나란히, 기차 레일처럼 고정된다. 공중 회전은 립을 떠날 때의 방향에서 시작해 착지 진행 방향에 정확히 맞춰 끝나고, 뒤로 맞으면 스위치 라이딩으로 그대로 빠져나간다.'
   },
   en: {
-    kicker: 'Big Air / Slopestyle kicker — the takeoff rises smoothly to the lip, and the upper landing zone is a separate snow-filled mound at lip height. The space between the orange lip line and the red landing-start line is an open bank/gap. The skier carries the in-run speed off the lip along its tangent, flies a true parabola, absorbs the touchdown with the legs and rides away down the landing at the same speed.',
+    kicker: 'Big Air / Slopestyle kicker — the base is one solid from the in-run to the landing, and the kicker stands on it with its lip above the table. The back of the kicker drops steeply to the table, and the flat table between the orange lip line and the red knuckle line is the bank/gap the skier flies over. The skier carries the in-run speed off the lip along its tangent, flies a true parabola, absorbs the touchdown with the legs and rides away down the landing at the same speed.',
     pipe: 'Halfpipe — pick the wall for the trick (left/right): the skier crosses the flat bottom from the other side and hits that wall. Tricks on the two walls are mirror images, so they spin opposite ways. The pipe is cut into an 18° downhill slope, with straight walls leaned about 24° from vertical. The skier crosses the flat bottom, pumps through the transition, extends up the wall, leaves the lip at the speed carried up the wall, drifts down the pipe and settles back onto the top of the same wall. When not airborne, the ski plates stay parallel to the true travel direction like rails. The air rotation starts from the takeoff heading and ends exactly on the landing heading; if that is backward, the skier rides out switch.'
   }
 };
@@ -1584,7 +1786,7 @@ setSide(-1);
 function setMode(m){
   mode = m; comboOn = false; prog = 0; trail = []; panX=0; panY=0; panZ=0; camTheta = defaultTheta();
   const kickerVis = (m==='kicker');
-  slopeTake.visible = slopeLand.visible = slopeStripes.visible = slopeLabel.visible = kickerLabel.visible = gapLabel.visible = lip.visible = landMark.visible = kickerVis;
+  slopeTake.visible = slopeLand.visible = slopeStripes.visible = slopeLabel.visible = kickerLabel.visible = gapLabel.visible = lip.visible = landMark.visible = kickerAds.visible = kickerVis;
   pipeLabelL.visible = pipeLabelR.visible = lipLabelP.visible = !kickerVis;
   updatePipeVisibility();
   document.getElementById('heightRow').style.display = (m==='pipe') ? 'flex' : 'none';
@@ -1710,15 +1912,19 @@ function frame(now){
     if(prog >= 1){ prog = 0; trail = []; }
   }
   if(!comboOn){ // single view: the one segment always shows the current selection
-    const g0 = C.segs[0];
-    g0.trick = TRICKS[cur]; g0.spin = selectedSpinSS[cur]; g0.grab = GRABS[selectedGrab]; g0.switchIn = ridesInSwitch(cur);
+    const sw = ridesInSwitch(cur);
+    C.segs.forEach(g=>{
+      g.switchIn = sw;   // the drop-in is ridden the way the trick is entered
+      if(!g.dropIn){ g.trick = TRICKS[cur]; g.spin = selectedSpinSS[cur]; g.grab = GRABS[selectedGrab]; }
+    });
   }
   computeComboPose(C, prog*C.T, pose);
   applyPose(rig, pose);
   const seg = C.segs[pose.seg], grabDef = seg.grab || GRABS.none;
   if(pose.seg !== shownSeg){ // next hit of the combo: fresh trail, and the text follows along
     shownSeg = pose.seg; trail = [];
-    if(comboOn){ updateSpinDesc(); updateComboUI(); }
+    updateSpinDesc();
+    if(comboOn) updateComboUI();
   }
   if(C.segs.length > 1){ // camera target rides along the course with the skier
     followX = pose.pos.x;
@@ -1726,7 +1932,7 @@ function frame(now){
     setCam();
   }
   const sf = pose.sf, grabAmt = pose.grabAmt, waistAngle = pose.waist;
-  document.getElementById('rot').textContent = Math.round(displaySpinOf(seg.trick, seg.spin)*sf)+'°';
+  document.getElementById('rot').textContent = seg.dropIn ? '0°' : Math.round(displaySpinOf(seg.trick, seg.spin)*sf)+'°';
 
   const shoulderZ = grabDef.side>0 ? -0.42 : 0.42, restZ = grabDef.side>0 ? 0.42 : -0.42;
   vShoulder.set(0.1, 0.55, shoulderZ); rotZ(vShoulder, waistAngle, vShoulder);

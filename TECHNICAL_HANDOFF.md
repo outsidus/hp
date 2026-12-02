@@ -8,7 +8,7 @@ from the user, and what is still open.
 
 A single-file **Three.js (WebGL) r128** page that animates freestyle skiing tricks in two contexts:
 
-- **Kicker mode (SS / big air)**: in-run → kicker ramp → open gap → landing slope → run-out.
+- **Kicker mode (SS / big air)**: in-run → kicker (ramp to the lip) → gap over the table → landing slope → run-out.
 - **Pipe mode (HP)**: flat bottom → transition → leaned wall → air → same wall → transition → flat bottom,
   one hit per loop on a wall the user picks. The pipe height is adjustable.
 
@@ -88,7 +88,15 @@ the current crouch `a` (thigh `+a`, shin `−a`, foot rotated back by `+a` so th
 
 ### 4.1 Kicker
 
-- **Terrain**: `groundY(x)`. The ramp is a quintic with zero curvature at both ends (smooth entry from
+- **Terrain**: `groundY(x)` is the ground that is drawn, one solid from in-run to landing: flat in-run
+  from `RUN_START`, ramp `RAMP_START..RAMP_END` up to the lip at `LIP_H = TABLE_H + KICK_H`, the steep
+  back face of the kicker down to the table at `KICK_BACK`, the flat table at `TABLE_H` (the gap the
+  skier flies over) to the knuckle at `GAP_END`, then the landing slope. The kicker is the part of the
+  ramp above table height (`KICK_FRONT..KICK_BACK`), drawn as its own darker wedge on the base. Until
+  this change the takeoff and the landing were two separate mounds at the same height with an open
+  void between them; the landing (knuckle position and height, 18°) is unchanged, the lip is now
+  `KICK_H = 1.05` above it and the gap is 5.0 long instead of 3.5.
+  The ramp is a quintic with zero curvature at both ends (smooth entry from
   the flat, straight at the lip). Lip angle `TAKEOFF_DEG = 27` (it was 16; with a tangent launch a 16°
   lip gives almost no air, and the old code hid that with a vertical "hop" that did not match the lip).
   Landing slope 18°. `groundDy` is the analytic slope.
@@ -167,9 +175,10 @@ trick the air is about 48% (kicker) / 45% (pipe) of the loop.
 ### 4.5 Combos (`buildCombo`, `computeComboPose`)
 
 What is played is always a combo `C = {segs, T}`; a single trick is a combo of one. Each segment is
-`{M, ta, tb, t0, off, side, switchIn, trick, spin, grab}`: a time window `[ta, tb]` of a motion table,
-shifted by `off`, starting at global time `t0`. `computeComboPose(C, t, out)` finds the segment, calls
-`computePose` and adds the offset; `out.seg` is the segment index.
+`{M, ta, tb, t0, off, side, switchIn, item, trick, spin, grab}`: a time window `[ta, tb]` of a motion
+table, shifted by `off`, starting at global time `t0`. `item` is the index of the trick in the list the
+combo was built from (−1 for the drop-in). `computeComboPose(C, t, out)` finds the segment, calls
+`computePose` (or `computeDropInPose`) and adds the offset; `out.seg` is the segment index.
 
 - **Entry follows landing**: `switchIn` of a segment is `landsSwitch()` of the one before. `entryYaw`
   is now purely that state. The kicker's "Switch Air" forces a switch entry only as the first item
@@ -179,7 +188,27 @@ shifted by `off`, starting at global time `t0`. `computeComboPose(C, t, out)` fi
   flat bottom**: every segment but the first starts at `M.tHalf`, every one but the last ends at
   `M.T − M.tHalf`. At that point both neighbours have the same position, velocity and stance (the
   landing crouch is faded to exactly `A_RIDE` there), and the down-pipe offset is carried in `off`.
-  The pipe mesh is drawn as long as the combo needs (`pipeX1`, set in `rebuildMotion`).
+  The pipe mesh is drawn as long as the run needs (`pipeX0`, `pipeX1`, set in `rebuildMotion`).
+- **Pipe drop-in** (`buildDropIn`, 5th argument of `buildCombo`; the page always passes it in pipe
+  mode, for a single trick too): the first segment, `dropIn:true`, `trick:null`. It starts on the deck
+  **opposite the first hit's wall** and is ridden forward or switch as the first trick is entered, so
+  nothing has to be chosen for it. The skier does not just roll in: they **ollie in**. Three phases
+  in one sample table:
+  1. *Deck* (`DROP_DECK_TIME`, from a slow start `DROP_START`): the legs sink and extend
+     (`crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK)`), and the extension rate at takeoff is the
+     pop, exactly as on the kicker.
+  2. *Ollie* (`tHopA..tHopB`, flagged `pose.hop`: neither riding nor an air of a trick): a true
+     ballistic flight of the hip over the lip (about 0.49 of rise, 2.6 time units). The legs tuck
+     over the lip (`DROP_TUCK`) and reach for the wall.
+  3. *Wall and flat*: the **ride-out path of a hit on that wall, replayed slower**. The rate starts
+     at `r0 < 1` at the touchdown and reaches 1 on the centre line, where the first hit takes over at
+     its normal speed.
+  `r0` and the takeoff point are solved together: the takeoff velocity is the touchdown velocity
+  `r0·VB` run back through the flight, so the parabola meets the wall path with exactly the velocity
+  of the slowed ride-out and the skier lands along the wall, with nothing to absorb but the toned
+  down crouch (`DROP_ABSORB`). Steered, not energy-conserving, like the kicker connector. The drop-in
+  is placed upstream so the first hit stays where a single hit is ridden, and the deck is `DECK_W`
+  wide to hold the approach.
 - **Kicker**: `buildKickerMotion(true)` appends the **connector**: past `RUNOUT_X` the landing slope
   eases back to level over `CONN_LEN` (`connectorY`, zero curvature at both ends) and becomes the
   in-run of the next kicker, `KICKER_DX` further on and `KICKER_DY` lower. `courseY(x, jumps)` is the
@@ -246,6 +275,22 @@ real spin direction (left/right) and the landing.
 Pipe visibility toggles (`pipeSlopeToggle`, `pipeNearToggle`, `pipeFarToggle`) and the split
 `pipeMeshL/R`, `pipeStripesL/R` are unchanged.
 
+### Sponsor banners
+
+Page-only decoration, outside the motion core and not part of the verifier's terrain. `adTexture(cells,
+aspect)` paints a canvas from `AD_STYLES` (text only: 한겨울 in two colourways, 한결튜브, the two together, @deepWinterStory,
+youtube.com/@deepwinterstory); a board is a row of such cells, optionally weighted in width, and
+`adBoard(cells, w, h, centre, right, up)` places a one-sided plane that reads along `right`.
+
+- **Kicker** (`kickerAds`, cloned into `kicker2` for the second jump): one board on the back wall of
+  the kicker, read from the landing side, and on each flank of the mound one board under the kicker
+  and table and one following the landing slope.
+- **Pipe** (`pipeAdsL`, `pipeAdsR`, rebuilt in `rebuildPipe`): a fence of boards on the outer edge of
+  each deck. Every board is two planes back to back, so the text reads the right way round from
+  inside the pipe and from outside. The boards sit on a fixed grid along the pipe and cycle through
+  six layouts (several small 한겨울, the YouTube address, 한결튜브 with 한겨울, and so on). They follow the wall's visibility toggles and are hidden on the near side when
+  the near wall is made see-through.
+
 ## 8. Verification
 
 ```
@@ -257,36 +302,41 @@ node verify/verify.js --verbose  # also prints where each worst value occurs
 Run it after any change to terrain, motion, skeleton or trick parameters. It covers every trick and
 size offered in each mode, forward and switch entry, both wall sides, pipe heights 0.6 / 1.0 / 1.6, and
 no grab plus a grab lean on either side (122 kicker variants, 236 per pipe height). It then chains every
-trick and size into 122 SS combos of 2 and, per pipe height, 32 HP combos of 8 (both first walls,
-forward and switch first entry) and runs the same checks over the whole run:
+trick and size into 122 SS combos of 2 and, per pipe height, 32 HP runs of a drop-in plus 8 hits (both
+first walls, forward and switch first entry) and runs the same checks over the whole run:
 
-- **ski / head clearance** against the terrain that is actually drawn (the kicker gap is open air),
+- **ski / head clearance** against the terrain that is actually drawn (on the kicker that includes the
+  back face of the kicker and the table),
 - **grounded ski-to-snow gap** (catches both clipping and hovering),
 - **continuity**: largest speed change between consecutive steps, largest rotation per step, and at
   takeoff and landing the position jump, speed ratio, path turn and body-rotation jump,
 - **ride-out alignment**: at the end of the run-out the skis point along the direction of travel,
   nose first or tail first exactly as `landsSwitch()` (and so the UI label) says,
-- **combo joins**: position, body rotation and stance jump where two hits meet.
+- **combo joins**: position, body rotation and stance jump where the drop-in and the hits meet.
 
 Current results:
 
 | | ski min clearance | frames below −0.05 | grounded gap | max speed change / step |
 |---|---|---|---|---|
-| kicker | −0.023 | 0 | 0.004 .. 0.042 | 0.48% |
+| kicker | 0.000 | 0 | 0.000 .. 0.045 | 0.58% |
 | pipe 0.6 | −0.045 | 0 | 0.031 .. 0.238 | 0.86% |
 | pipe 1.0 | +0.039 | 0 | 0.039 .. 0.187 | 0.48% |
 | pipe 1.6 | +0.041 | 0 | 0.041 .. 0.150 | 0.37% |
-| SS combos of 2 | −0.028 | 0 | 0.004 .. 0.042 | 0.55% |
-| HP combos of 8, 0.6 | −0.032 | 0 | 0.031 .. 0.239 | 0.96% |
-| HP combos of 8, 1.0 | +0.039 | 0 | 0.039 .. 0.187 | 0.55% |
-| HP combos of 8, 1.6 | +0.041 | 0 | 0.041 .. 0.150 | 0.38% |
+| SS combos of 2 | −0.002 | 0 | 0.000 .. 0.045 | 0.72% |
+| HP drop-in + 8 hits, 0.6 | −0.033 | 0 | 0.031 .. 0.239 | 2.32% |
+| HP drop-in + 8 hits, 1.0 | +0.039 | 0 | 0.039 .. 0.188 | 2.28% |
+| HP drop-in + 8 hits, 1.6 | +0.041 | 0 | 0.041 .. 0.150 | 2.27% |
 
 Position and body-rotation jumps at takeoff and landing are 0 in every case, and ride-out alignment
-is 0.9996 or better. The two negative clearances are new with switch entry and double cork: a switch
-frontflip on the kicker (the long ski tips trail over the lip) and double cork 1260 on the smallest pipe.
+is 0.9996 or better. The negative clearances are a switch frontflip on the kicker (the long ski tips
+trail over the lip; down to −0.002 since the lip stands above the table) and double cork 1260 on the
+smallest pipe. On the kicker the skis just touch the snow (0.000) low on the ramp, where it curves most.
 At the joins of a combo the position jump is below 2·10⁻⁶ (the sampling offset), the body rotation
 jump is 0 and the stance jump is below 10⁻⁹. The largest grounded
-gap is the boot in the middle of the transition, where a rigid ski bridges the curve.
+gap is the boot in the middle of the transition, where a rigid ski bridges the curve. In the HP runs
+the largest speed change per step is the pop of the drop-in ollie on the deck: a real, quick
+acceleration of the hip as the legs extend, not a jump. Over the lip the skis are 0.78 clear at most
+and never touch it.
 
 ## 9. Open items
 
@@ -302,6 +352,11 @@ gap is the boot in the middle of the transition, where a rigid ski bridges the c
 - Alley-oop is a trick of its own (upright), not a direction that can be applied to an off-axis trick,
   so there is no alley-oop flat spin or alley-oop double.
 - Grab arms are not mirrored on the left wall or for reverse spins; only the body rotation is.
+- Drop-in: the approach is a straight glide across the deck and an ollie square to the lip; there is
+  no start gate, no run along the deck and no turn in the air. The speed is steered (see §4.5), so the first
+  hit is as big as the rest. The single-trick view replays the drop-in on every loop.
+- Kicker: `KICK_H` and the gap length are picked by eye, not taken from a course specification, and
+  the back face of the kicker is a plain steep plane.
 - Combos: SS is limited to 2 jumps because only one extra kicker is drawn; the speed on the connector
   is steered, not derived from energy; pipe speed does not change from hit to hit; combos are not
   saved (a reload clears them); an item cannot be edited or reordered, only removed and re-added.
