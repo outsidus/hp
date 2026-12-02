@@ -192,23 +192,29 @@ combo was built from (−1 for the drop-in). `computeComboPose(C, t, out)` finds
 - **Pipe drop-in** (`buildDropIn`, 5th argument of `buildCombo`; the page always passes it in pipe
   mode, for a single trick too): the first segment, `dropIn:true`, `trick:null`. It starts on the deck
   **opposite the first hit's wall** and is ridden forward or switch as the first trick is entered, so
-  nothing has to be chosen for it. The skier does not just roll in: they **ollie in**. Three phases
-  in one sample table:
-  1. *Deck* (`DROP_DECK_TIME`, from a slow start `DROP_START`): the legs sink and extend
-     (`crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK)`), and the extension rate at takeoff is the
-     pop, exactly as on the kicker.
+  nothing has to be chosen for it. The skier does not stand at the lip and hop in: they **ride down
+  the deck beside the lip and ollie in at speed**. Three phases in one sample table:
+  1. *Deck run* (`DROP_DECK_TIME`): down the deck parallel to the lip, about 0.5 on the deck side
+     of it, speeding up from `DROP_START` of the final speed to `DROP_SPEED·√heightK`. Over the
+     last `DROP_CARVE` the line bends in toward the lip so that the heading at the pop is already
+     the takeoff direction, while the legs sink and extend
+     (`crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK)`); the extension rate at takeoff is the pop,
+     exactly as on the kicker.
   2. *Ollie* (`tHopA..tHopB`, flagged `pose.hop`: neither riding nor an air of a trick): a true
-     ballistic flight of the hip over the lip (about 0.49 of rise, 2.6 time units). The legs tuck
-     over the lip (`DROP_TUCK`) and reach for the wall.
-  3. *Wall and flat*: the **ride-out path of a hit on that wall, replayed slower**. The rate starts
-     at `r0 < 1` at the touchdown and reaches 1 on the centre line, where the first hit takes over at
-     its normal speed.
-  `r0` and the takeoff point are solved together: the takeoff velocity is the touchdown velocity
-  `r0·VB` run back through the flight, so the parabola meets the wall path with exactly the velocity
-  of the slowed ride-out and the skier lands along the wall, with nothing to absorb but the toned
-  down crouch (`DROP_ABSORB`). Steered, not energy-conserving, like the kicker connector. The drop-in
-  is placed upstream so the first hit stays where a single hit is ridden, and the deck is `DECK_W`
-  wide to hold the approach.
+     ballistic flight of the hip, up and diagonally over the lip (about 0.49 of rise, 2.65 time
+     units). The skis leave the deck `DROP_LIP_GAP` short of the lip. The legs tuck over the lip
+     (`DROP_TUCK`) and reach for the wall.
+  3. *Wall and flat*: the **ride-out path of a hit on that wall, replayed slower, plus the
+     down-pipe speed carried in from the deck**. The replay rate starts at `r0 < 1` at the
+     touchdown and reaches 1 on the centre line; the extra down-pipe speed `xe` fades as `(1−q)²`
+     over the same stretch, so the first hit takes over at its normal speed and heading.
+  The flight is solved backwards from the touchdown: the landing velocity is that of the wall phase
+  at its start (`r0·VB` plus `xe` down the pipe), run back through the flight time, so the skier
+  lands along their own line with nothing to absorb but the toned down crouch (`DROP_ABSORB`). `r0`
+  follows from the pop and the height dropped, `xe` from the deck speed, and the touchdown time on
+  the ride-out path is moved (bisection) until the takeoff point is `DROP_LIP_GAP` inside the lip.
+  Steered, not energy-conserving, like the kicker connector. The drop-in is placed upstream so the
+  first hit stays where a single hit is ridden, and the deck is `DECK_W` wide.
 - **Kicker**: `buildKickerMotion(true)` appends the **connector**: past `RUNOUT_X` the landing slope
   eases back to level over `CONN_LEN` (`connectorY`, zero curvature at both ends) and becomes the
   in-run of the next kicker, `KICKER_DX` further on and `KICKER_DY` lower. `courseY(x, jumps)` is the
@@ -323,9 +329,9 @@ Current results:
 | pipe 1.0 | +0.039 | 0 | 0.039 .. 0.187 | 0.48% |
 | pipe 1.6 | +0.041 | 0 | 0.041 .. 0.150 | 0.37% |
 | SS combos of 2 | −0.002 | 0 | 0.000 .. 0.045 | 0.72% |
-| HP drop-in + 8 hits, 0.6 | −0.033 | 0 | 0.031 .. 0.239 | 2.32% |
-| HP drop-in + 8 hits, 1.0 | +0.039 | 0 | 0.039 .. 0.188 | 2.28% |
-| HP drop-in + 8 hits, 1.6 | +0.041 | 0 | 0.041 .. 0.150 | 2.27% |
+| HP drop-in + 8 hits, 0.6 | −0.033 | 0 | 0.031 .. 0.246 | 1.34% |
+| HP drop-in + 8 hits, 1.0 | +0.039 | 0 | 0.039 .. 0.194 | 1.03% |
+| HP drop-in + 8 hits, 1.6 | +0.041 | 0 | 0.041 .. 0.156 | 0.88% |
 
 Position and body-rotation jumps at takeoff and landing are 0 in every case, and ride-out alignment
 is 0.9996 or better. The negative clearances are a switch frontflip on the kicker (the long ski tips
@@ -335,7 +341,7 @@ At the joins of a combo the position jump is below 2·10⁻⁶ (the sampling off
 jump is 0 and the stance jump is below 10⁻⁹. The largest grounded
 gap is the boot in the middle of the transition, where a rigid ski bridges the curve. In the HP runs
 the largest speed change per step is the pop of the drop-in ollie on the deck: a real, quick
-acceleration of the hip as the legs extend, not a jump. Over the lip the skis are 0.78 clear at most
+acceleration of the hip as the legs extend, not a jump. Over the lip the skis are 0.72 clear at most
 and never touch it.
 
 ## 9. Open items
@@ -352,9 +358,10 @@ and never touch it.
 - Alley-oop is a trick of its own (upright), not a direction that can be applied to an off-axis trick,
   so there is no alley-oop flat spin or alley-oop double.
 - Grab arms are not mirrored on the left wall or for reverse spins; only the body rotation is.
-- Drop-in: the approach is a straight glide across the deck and an ollie square to the lip; there is
-  no start gate, no run along the deck and no turn in the air. The speed is steered (see §4.5), so the first
-  hit is as big as the rest. The single-trick view replays the drop-in on every loop.
+- Drop-in: a run down the deck beside the lip and an ollie in (§4.5). There is no start gate and
+  the pop is always a two-footed ollie: a nollie or a one-ski pop is not modelled. `DROP_SPEED`, the
+  line's distance from the lip and the pop are picked by eye. The speed is steered, so the first hit
+  is as big as the rest. The single-trick view replays the drop-in on every loop.
 - Kicker: `KICK_H` and the gap length are picked by eye, not taken from a course specification, and
   the back face of the kicker is a plain steep plane.
 - Combos: SS is limited to 2 jumps because only one extra kicker is drawn; the speed on the connector

@@ -252,7 +252,7 @@ const STATIC_KO = {
   comboSS:'SS 콤보 (최대 2개)',
   comboWord:'콤보',
   dropWord:'드롭인', switchShort:'스위치', wallLeftFull:'왼쪽 벽 데크에서', wallRightFull:'오른쪽 벽 데크에서',
-  dropNote:'드롭인 — 런의 시작. 첫 기술을 뛰는 벽의 반대쪽 데크에서 몸을 낮췄다가 알리(팝)로 뛰어올라 립을 넘어 벽에 내려앉고, 플랫 바텀을 건너 첫 벽으로 간다. 첫 기술이 스위치 진입이면 드롭인도 스위치로 한다.',
+  dropNote:'드롭인 — 런의 시작. 첫 기술을 뛰는 벽의 반대쪽 플랫폼에서 립 바로 안쪽을 따라 속도를 붙이며 내려오다가, 몸을 낮췄다 알리(팝)로 뛰어올라 립을 넘어 벽에 비스듬히 내려앉고, 플랫 바텀을 건너 첫 벽으로 간다. 첫 기술이 스위치 진입이면 드롭인도 스위치로 한다.',
   comboAdd:'＋ 현재 기술 추가',
   comboPlay:'▶ 콤보 재생',
   comboStop:'■ 단일 기술 보기',
@@ -310,7 +310,7 @@ const STATIC_EN = {
   comboSS:'SS combo (up to 2)',
   comboWord:'Combo',
   dropWord:'Drop-in', switchShort:'switch', wallLeftFull:'from the left deck', wallRightFull:'from the right deck',
-  dropNote:'Drop-in — the start of the run. From the deck opposite the first hit the skier sinks, pops an ollie over the lip and comes down onto that wall, then rides down it and across the flat bottom to the first wall. If the first trick is entered switch, the drop-in is ridden switch too.',
+  dropNote:'Drop-in — the start of the run. On the deck opposite the first hit the skier rides down beside the lip picking up speed, then sinks, pops an ollie over the lip and comes down onto that wall heading diagonally down the pipe, and rides across the flat bottom to the first wall. If the first trick is entered switch, the drop-in is ridden switch too.',
   comboAdd:'+ Add current trick',
   comboPlay:'▶ Play combo',
   comboStop:'■ Single trick',
@@ -890,45 +890,73 @@ function applyPose(rig, pose){
 }
 
 // ---- pipe drop-in ----
-// The run starts on the deck above the wall opposite the first hit. The skier glides across the deck
-// toward the lip, sinks and pops (an ollie), flies over the lip and comes down onto the wall, then
-// rides down it and across the flat bottom to the first hit.
-// Md is the hit motion of the wall being dropped into: from the touchdown on, the drop-in follows the
-// path of that hit's ride-out, only slower. A drop-in arrives on the wall with far less speed than an
-// air does, so the ride-out is replayed at a rate that starts at r0 < 1 and reaches 1 on the centre
-// line, where the first hit takes over at its usual speed. (Like the kicker connector this is
-// steered, not energy-conserving: every hit of the run has the same amplitude.)
+// The run starts on the deck above the wall opposite the first hit. The skier rides down the deck
+// along the lip, just on the deck side of it, picking up speed; then sinks and pops (an ollie),
+// flies over the lip and comes down onto the wall heading diagonally down the pipe, rides down the
+// wall and across the flat bottom to the first hit.
+// Md is the hit motion of the wall being dropped into. From the touchdown on, the drop-in follows the
+// cross-section path of that hit's ride-out, only slower: a drop-in arrives on the wall with far less
+// speed across the pipe than an air does, so the ride-out is replayed at a rate that starts at r0 < 1
+// and reaches 1 on the centre line. On top of that the skier still carries the down-pipe speed of the
+// deck run, which eases to the hit's own down-pipe speed by the centre line, where the first hit takes
+// over. (Like the kicker connector this is steered, not energy-conserving: every hit of the run has
+// the same amplitude.)
 // The ollie is a true ballistic flight: the pop is the leg extension rate at takeoff, as on the
 // kicker, and r0 and the takeoff point are solved so that the hip parabola meets the wall path at its
-// touchdown point with exactly the velocity of the slowed ride-out: the skier lands along the wall.
-const DROP_CROUCH = 0.85, DROP_EXT = 0.5, DROP_SINK = 0.8;   // ollie: crouch depth, extension time, time to sink
-const DROP_DECK_TIME = 1.5, DROP_START = 0.3, DROP_TUCK = 0.5, DROP_ABSORB = 0.5;
+// touchdown point with exactly the velocity the skier rides on with: they land along the wall.
+const DROP_SPEED = 2.4, DROP_DECK_TIME = 3.0, DROP_START = 0.35;  // deck run: speed at the pop (x sqrt(heightK)), duration, starting share of it
+const DROP_CARVE = 0.7;                                            // time over which the line bends in toward the lip before the pop
+const DROP_CROUCH = 0.85, DROP_EXT = 0.5, DROP_SINK = 0.8;         // ollie: crouch depth, extension time, time to sink
+const DROP_LIP_GAP = 0.3;                                          // how far short of the lip the skis leave the deck
+const DROP_TUCK = 0.5, DROP_ABSORB = 0.5;
 function buildDropIn(Md){
-  const k = Math.tan(PIPE_SLOPE_RAD), g = GRAV;
+  const k = Math.tan(PIPE_SLOPE_RAD), g = GRAV, k1 = Math.sqrt(1+k*k), vd = DROP_SPEED*Math.sqrt(heightK);
   // the ride-out of the hit, with the landing absorption toned down (the ollie is small)
   const wall = u => {
     const m = sampleMotion(Md.S, u, {hip:[0,0,0], fwd:[0,0,0], n:[0,0,0], a:0});
     const a = A_RIDE + (m.a-A_RIDE)*DROP_ABSORB, dD = stanceD(a)-stanceD(m.a);
     return {hip:[0,1,2].map(j=>m.hip[j]+dD*m.n[j]), fwd:m.fwd, n:m.n, a};
   };
-  const tB = Md.tLand, tEnd = Md.T - Md.tHalf, e = 1e-3, B = wall(tB), B2 = wall(tB+e);
-  const VB = [0,1,2].map(j=>(B2.hip[j]-B.hip[j])/e);
-  const nD = norm3([k, 1, 0]), cs = crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK), D0 = stanceD(cs.a0);
-  // heights above the pipe floor line (y + k x, which falls freely whatever the down-pipe speed):
-  // the hip at takeoff over the deck, and on the wall at touchdown
-  const hA = WALL_H() + D0*(nD[1]+k*nD[0]), hB = B.hip[1] + k*B.hip[0], vp = cs.Ddot0*(nD[1]+k*nD[0]);
-  const T2 = (vp + Math.sqrt(vp*vp + 2*g*(hA-hB)))/g, T1 = DROP_DECK_TIME;
-  const r0 = Math.min(1, (vp - g*T2)/(VB[1]+k*VB[0]));
-  // takeoff velocity: the landing velocity run back through the flight
-  const VA = [r0*VB[0], r0*VB[1] + g*T2, r0*VB[2]];
-  const PA = [B.hip[0]-VA[0]*T2, B.hip[1]-VA[1]*T2+0.5*g*T2*T2, B.hip[2]-VA[2]*T2];
-  // on the deck: the same velocity without the pop, from a slow start; the legs sink and extend
-  const Vd = [0,1,2].map(j=>VA[j]-cs.Ddot0*nD[j]), PC = [0,1,2].map(j=>PA[j]-D0*nD[j]), fd = norm3(Vd);
-  const S = [], N1 = 450, N2 = 240, N3 = 260;   // the quick pop needs fine steps on the deck
+  const tEnd = Md.T - Md.tHalf, e = 1e-3, T1 = DROP_DECK_TIME;
+  const nD = norm3([k, 1, 0]), down = [1/k1, -k/k1, 0];
+  const cs = crouchSchedule(DROP_CROUCH, DROP_EXT, DROP_SINK), D0 = stanceD(cs.a0);
+  // The flight for a touchdown at ride-out time tB. Heights are taken above the pipe floor line
+  // (y + k x, which falls freely whatever the down-pipe speed): hA is the hip at takeoff over the
+  // deck, hB the hip on the wall at touchdown.
+  const flight = tB => {
+    const B = wall(tB), B2 = wall(tB+e), VB = [0,1,2].map(j=>(B2.hip[j]-B.hip[j])/e);
+    const hA = WALL_H() + D0*k1, hB = B.hip[1] + k*B.hip[0], vp = cs.Ddot0*k1;
+    const T2 = (vp + Math.sqrt(vp*vp + 2*g*(hA-hB)))/g;
+    const r0 = Math.min(1, (vp - g*T2)/(VB[1]+k*VB[0]));
+    // xe: the down-pipe speed carried over from the deck run, beyond that of the slowed ride-out.
+    // It is set by the deck speed: takeoff velocity minus the pop, measured along the deck, is vd.
+    const xe = (vd - (r0*VB[0]*down[0] + (r0*VB[1]+g*T2)*down[1] - cs.Ddot0*(nD[0]*down[0]+nD[1]*down[1])))/k1;
+    // touchdown velocity, and the takeoff velocity and point: the same flight run backwards
+    const VL = [r0*VB[0]+xe, r0*VB[1]-k*xe, r0*VB[2]];
+    const VA = [VL[0], VL[1]+g*T2, VL[2]];
+    const PA = [B.hip[0]-VA[0]*T2, B.hip[1]-VA[1]*T2+0.5*g*T2*T2, B.hip[2]-VA[2]*T2];
+    return {B, T2, r0, xe, VA, PA, vp, gap:Math.abs(PA[2])-COPING_A()};
+  };
+  // Touch down where an air would, or a little lower on the wall if that is what it takes for the
+  // pop to happen on the deck, DROP_LIP_GAP short of the lip (a lower touchdown means a longer flight).
+  let tB = Md.tLand;
+  if(flight(tB).gap < DROP_LIP_GAP){
+    let lo = tB, hi = tB + 0.5*(tEnd-tB);
+    for(let i=0;i<40;i++){ const mid = (lo+hi)/2; if(flight(mid).gap < DROP_LIP_GAP) lo = mid; else hi = mid; }
+    tB = hi;
+  }
+  const {B, T2, r0, xe, VA, PA, vp} = flight(tB);
+  // deck run: down the deck beside the lip from a slower start, bending in toward the lip at the end
+  // (that sideways speed is what carries the skier over it), legs sinking and extending into the pop
+  const PC = [0,1,2].map(j=>PA[j]-D0*nD[j]), Tc = DROP_CARVE;
+  const S = [], N1 = 600, N2 = 240, N3 = 300;
   const W = t => { const q = t/T1; return DROP_START*t + (1-DROP_START)*T1*(q*q*q - q*q*q*q/2); };
   for(let i=0;i<N1;i++){
-    const t = T1*i/N1, d = W(t)-W(T1), a = cs.aPre(t-T1), D = stanceD(a);
-    S.push({t, hip:[0,1,2].map(j=>PC[j]+Vd[j]*d+D*nD[j]), fwd:fd, n:nD, a});
+    const t = T1*i/N1, d = vd*(W(t)-W(T1)), w = DROP_START + (1-DROP_START)*smooth(t/T1);
+    const sc = clamp01((t-(T1-Tc))/Tc), lat = -VA[2]*Tc*(0.5 - (sc*sc*sc - sc*sc*sc*sc/2));
+    const a = cs.aPre(t-T1), D = stanceD(a);
+    S.push({t, hip:[PC[0]+down[0]*d+D*nD[0], PC[1]+down[1]*d+D*nD[1], PC[2]+lat],
+      fwd:norm3([vd*w*down[0], vd*w*down[1], VA[2]*smooth(sc)]), n:nD, a});
   }
   // the ollie: legs finish extending, tuck over the lip, then reach for the wall
   for(let i=0;i<N2;i++){
@@ -940,16 +968,19 @@ function buildDropIn(Md){
       n:norm3([0,1,2].map(j=>nD[j]+(B.n[j]-nD[j])*w)),
       a:aAir + (B.a-aAir)*smooth((q-0.7)/0.3)});
   }
-  // down the wall and across the flat: rate r0 + (1-r0)(1-(1-q)^2), most of the gain on the wall
-  const Tw = (tEnd-tB)/(r0 + (1-r0)*2/3);
+  // down the wall and across the flat: the ride-out at rate r0 + (1-r0)(1-(1-q)^2), most of the gain
+  // on the wall, plus the carried down-pipe speed xe (1-q)^2 fading out
+  const Tw = (tEnd-tB)/(r0 + (1-r0)*2/3), vx = Md.info.vx;
   for(let i=0;i<=N3;i++){
-    const q = i/N3, u = tB + Tw*(r0*q + (1-r0)*(q - (1-Math.pow(1-q,3))/3));
-    const m = wall(Math.min(tEnd, u));
-    S.push({t:T1+T2+Tw*q, hip:m.hip, fwd:m.fwd, n:m.n, a:m.a});
+    const q = i/N3, p = 1-q, u = tB + Tw*(r0*q + (1-r0)*(q - (1-p*p*p)/3));
+    const m = wall(Math.min(tEnd, u)), rate = r0 + (1-r0)*(1-p*p), xq = xe*p*p, dx = xe*Tw*(1-p*p*p)/3;
+    const sc = rate*vx/m.fwd[0];   // the ride-out's own velocity is fwd * vx / fwd.x
+    S.push({t:T1+T2+Tw*q, hip:[m.hip[0]+dx, m.hip[1]-k*dx, m.hip[2]],
+      fwd:norm3([m.fwd[0]*sc+xq, m.fwd[1]*sc-k*xq, m.fwd[2]*sc]), n:m.n, a:m.a});
   }
   return {mode:'pipe', dropIn:true, side:Md.side, S, T:T1+T2+Tw, tHopA:T1, tHopB:T1+T2, rate0:r0,
-    info:{pop:cs.Ddot0, rise:vp*vp/(2*g), takeoffBack:Math.abs(PC[2])-COPING_A()},
-    xStart:S[0].hip[0], xEnd:Md.info.x0 + Md.info.vx*tEnd};
+    info:{pop:cs.Ddot0, rise:vp*vp/(2*g), below:tB-Md.tLand, lipGap:Math.abs(PC[2])-COPING_A(), lineGap:Math.abs(S[0].hip[2])-COPING_A(), deckSpeed:vd, carry:xe},
+    xStart:S[0].hip[0], xEnd:Md.info.x0 + vx*tEnd + xe*Tw/3};
 }
 // On the way in the skier just rides or flies: skis along the direction of travel, forward or switch.
 function computeDropInPose(D, t, out, switchIn){
