@@ -281,6 +281,33 @@ real spin direction (left/right) and the landing.
 Pipe visibility toggles (`pipeSlopeToggle`, `pipeNearToggle`, `pipeFarToggle`) and the split
 `pipeMeshL/R`, `pipeStripesL/R` are unchanged.
 
+### Canvas size and phone layout
+
+The page has a device-width viewport and one function that sizes the canvas, `fitRenderer()` (run on
+load, window resize, fullscreen change and the large-view button):
+
+- Desktop: the 900×460 frame (`BASE_W`, `BASE_H`; 1.8× as tall in the large view), narrowed to the
+  column when the window is smaller, so nothing is cropped.
+- Phone layout (`narrowMQ`, `max-width: 700px`, the same breakpoint as the CSS): the canvas is as
+  wide as the screen and `min(0.8·width, 44% of the window height)` tall (70% in the large view).
+  The canvas and the playback row sit in `#stage`, which CSS moves above the controls (`order`) and
+  pins to the top (`position: sticky`), so the view stays on screen while tricks are picked below.
+  The trick buttons become a three-column grid and the rule sections start folded.
+- Fullscreen: the whole screen.
+
+A resize is skipped unless the width, layout or view mode changed (`fitKey`): on a phone the browser
+bars slide in and out while scrolling and would otherwise resize the canvas all the time.
+`camDist()` is the one place the camera distance is computed; on a canvas narrower than 900:460 it
+stands further back (`CAM_FIT_POW`, capped at `CAM_FIT_MAX`) so the course still fits sideways.
+
+Touch (`coarseMQ`, `pointer: coarse`, also switches the hint line to the touch wording): one finger
+rotates, two fingers pan and pinch. The pointer handlers count the active pointers (`ptrs`) and
+rotate only while there is exactly one; before that a pinch also fed both fingers into the rotation.
+
+`smallisbest.github.io/freestyle` (repository `smallisbest/freestyle`, `index.html`) shows this page
+in a full-window frame. That page needs its own device-width viewport, because the framed page
+picks its layout from the width of the frame.
+
 ### Sponsor banners
 
 Page-only decoration, outside the motion core and not part of the verifier's terrain. `adTexture(cells,
@@ -346,7 +373,8 @@ and never touch it.
 
 ## 9. Open items
 
-- The canvas is a fixed 900 px wide; narrow windows crop it.
+- Phone layout: checked in an emulated 375×812 window only, not on a real phone. A landscape phone
+  gets the desktop layout with the canvas limited to 80% of the window height.
 - three.js comes from a CDN (page) and from npm (verifier); the versions differ (r128 vs 0.185). The
   core only uses math classes that behave the same in both.
 - The pipe air is a model, not ballistic flight (see §4.2). Making the upper wall reach vertical

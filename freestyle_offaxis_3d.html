@@ -2,11 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>프리스타일 스키 회전·플립 3D 비교</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: #F1EFE8; color: #2C2C2A; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; padding: 20px; background: #F1EFE8; color: #2C2C2A; font-family: -apple-system, "Segoe UI", Arial, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   h1 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
   button { background: #fff; border: 1px solid #B4B2A9; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; color: #2C2C2A; }
@@ -36,6 +37,27 @@
   .rules .note { color: #5F5E5A; font-size: 12px; }
   footer { margin-top: 16px; font-size: 12px; color: #888780; }
   #heightRow { display: none; }
+  #stage { max-width: 900px; }
+  /* Phone layout: the 3D view and its playback controls move to the top and stay pinned there while
+     the trick, size, grab and combo controls scroll underneath. */
+  @media (max-width: 700px) {
+    body { padding: 10px; display: flex; flex-direction: column; }
+    body > * { min-width: 0; }
+    h1 { order: -2; font-size: 15px; margin-bottom: 8px; }
+    #stage { order: -1; position: sticky; top: 0; z-index: 5; background: #F1EFE8; margin: 0 -10px 10px; padding: 0 10px 8px; border-bottom: 1px solid #D3D1C7; }
+    #c3d { border-radius: 10px; }
+    .controls { margin-top: 8px; gap: 8px; }
+    #rot { min-width: 58px; font-size: 12px; }
+    button { padding: 8px 10px; font-size: 13px; min-height: 38px; }
+    button.chip { padding: 6px 10px; min-height: 34px; }
+    select { font-size: 16px; max-width: 100%; }
+    #trickRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #trickRow button { padding: 6px 4px; line-height: 1.25; }
+    #heightRow input { flex: 1; max-width: none !important; }
+    #modeDesc, #grabDesc, #desc, #spinDesc, #comboHint { font-size: 12.5px !important; line-height: 1.5 !important; }
+    .legend { gap: 6px 12px; font-size: 12px; }
+    .rules ul { margin-left: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -66,7 +88,7 @@
   <button id="pipeNearToggle">가까운 벽 투명</button>
   <button id="pipeFarToggle">반대쪽 벽 숨김</button>
 </div>
-<div class="row">
+<div class="row" id="trickRow">
   <button id="b-straightair">스트레이트 에어</button>
   <button id="b-upright">업라이트 180</button>
   <button id="b-alleyoop">알리웁 180</button>
@@ -114,6 +136,7 @@
   <span><span class="swatch" style="background:#B5D4F4;border:1px solid #B4B2A9;"></span><span id="legendFront">스키어 정면</span></span>
   <span id="legendControls">좌클릭 드래그: 회전 · 우클릭 드래그(또는 Shift+드래그): 이동 · 휠/핀치: 확대·축소</span>
 </div>
+<div id="stage">
 <div id="c3d"></div>
 <div class="controls">
   <button id="play" style="min-width:44px;">II</button>
@@ -121,6 +144,7 @@
   <input type="range" id="spd" min="0.1" max="1.5" step="0.1" value="0.35">
   <span id="rot">0°</span>
   <button id="resetView" style="min-width:44px;" title="시점 초기화">⤾</button>
+</div>
 </div>
 <section class="rules" aria-label="대회 규정과 채점 기준">
   <h2>대회 포맷 · 채점 기준</h2>
@@ -218,6 +242,7 @@
 <script>
 const c3d = document.getElementById('c3d');
 const BASE_W = 900, BASE_H = 460;
+const narrowMQ = window.matchMedia('(max-width: 700px)'), coarseMQ = window.matchMedia('(pointer: coarse)'); // phone layout, touch input
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(BASE_W, BASE_H);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -270,6 +295,7 @@ const STATIC_KO = {
   skiTip:'스키 팁(앞)',
   skierFront:'스키어 정면',
   controls:'좌클릭 드래그: 회전 · 우클릭 드래그(또는 Shift+드래그): 이동 · 휠/핀치: 확대·축소',
+  controlsTouch:'한 손가락 드래그: 회전 · 두 손가락 드래그: 이동 · 핀치: 확대·축소',
   speed:'속도',
   resetTitle:'시점 초기화',
   noSpin:'회전 없음',
@@ -328,6 +354,7 @@ const STATIC_EN = {
   skiTip:'Ski tip/front',
   skierFront:'Skier front',
   controls:'Left drag: rotate · Right drag or Shift+drag: pan · Wheel/pinch: zoom',
+  controlsTouch:'One finger: rotate · Two fingers: pan · Pinch: zoom',
   speed:'Speed',
   resetTitle:'Reset view',
   noSpin:'No spin',
@@ -439,10 +466,17 @@ const RULES_EN = `
   <p class="note">Sources: FIS World Cup Rules (Snowboard / Freestyle / Freeski / Ski Cross) 2026/27, section 2.7 · FIS ICR 2026/27, section 3500 (competition formats) · FIS Snowboard &amp; Freeski Park &amp; Pipe Judges Handbook, sections 8 and 9. The text above is a summary of those documents; check the originals for exact rules and figures.</p>`;
 function baseTarget(){ return mode==='pipe' ? {x:0, y:5.4, z:0} : {x:0, y:0.4, z:0}; }
 let followX = 0, followY = 0; // a combo is longer than one screen: the camera target rides along with the skier
+// Camera distance. A canvas narrower than the 900x460 frame (a phone held upright) shows less to the
+// sides at the same distance, so the camera stands further back to keep the course in view.
+function camDist(){
+  const fit = Math.min(CAM_FIT_MAX, Math.max(1, Math.pow((BASE_W/BASE_H)/camera.aspect, CAM_FIT_POW)));
+  return (mode==='pipe' ? camR*2.6 : camR*1.85) * zoomK * fit;
+}
+const CAM_FIT_POW = 0.75, CAM_FIT_MAX = 2.2;
 function setCam(){
   const b = baseTarget();
   const tx = b.x+panX+followX, ty = b.y+panY+followY, tz = b.z+panZ;
-  const R = (mode==='pipe' ? camR*2.6 : camR*1.85) * zoomK;
+  const R = camDist();
   camera.position.set(tx+R*Math.sin(camPhi)*Math.sin(camTheta), ty+R*Math.cos(camPhi), tz+R*Math.sin(camPhi)*Math.cos(camTheta));
   camera.lookAt(tx, ty, tz);
 }
@@ -454,23 +488,36 @@ const dl3 = new THREE.DirectionalLight(0xffffff, 0.3); dl3.position.set(0, 6, 0)
 
 let bigMode = false;
 function resizeRenderer(w,h){ renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+// Canvas size. Desktop: the 900x460 frame (x1.8 tall in the large view), narrowed to the column when
+// the window is smaller. Phone layout: the view is pinned to the top of the page, so its height is a
+// share of the screen and the controls stay reachable below it. Fullscreen: the whole screen.
+let fitKey = '';
+function fitRenderer(){
+  const full = document.fullscreenElement === c3d, narrow = narrowMQ.matches;
+  const w = full ? window.innerWidth : Math.max(200, Math.min(BASE_W, c3d.clientWidth || BASE_W)), vh = window.innerHeight;
+  // on a phone the browser bars slide in and out while scrolling and change the window height:
+  // only a new width, layout or view mode resizes the canvas
+  const key = [w, full ? vh : 0, narrow, bigMode].join('|');
+  if(key === fitKey) return;
+  fitKey = key;
+  let h = Math.round(w*BASE_H/BASE_W*(bigMode ? 1.8 : 1));
+  if(full) h = vh;
+  else if(narrow) h = Math.round(bigMode ? vh*0.7 : Math.min(w*0.8, vh*0.44));
+  else if(coarseMQ.matches) h = Math.min(h, Math.round(vh*0.8));
+  resizeRenderer(w, h);
+  setCam();
+}
 function applyBig(on){
   bigMode = on;
   document.getElementById('bigToggle').textContent = on ? S('bigClose') : S('bigOpen');
-  if(on){
-    try{ if(!document.fullscreenElement && c3d.requestFullscreen){ c3d.requestFullscreen().catch(()=>{}); } }catch(e){}
-    if(document.fullscreenElement){ resizeRenderer(window.innerWidth, window.innerHeight); }
-    else { resizeRenderer(BASE_W, Math.round(BASE_H*1.8)); }
-  } else {
-    try{ if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); } }catch(e){}
-    resizeRenderer(BASE_W, BASE_H);
-  }
+  if(on){ try{ if(!document.fullscreenElement && c3d.requestFullscreen){ c3d.requestFullscreen().catch(()=>{}); } }catch(e){} }
+  else { try{ if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); } }catch(e){} }
+  fitRenderer();
 }
 document.getElementById('bigToggle').onclick = ()=>applyBig(!bigMode);
-document.addEventListener('fullscreenchange', ()=>{
-  if(document.fullscreenElement === c3d){ resizeRenderer(window.innerWidth, window.innerHeight); }
-  else if(bigMode){ resizeRenderer(BASE_W, Math.round(BASE_H*1.8)); }
-});
+document.addEventListener('fullscreenchange', fitRenderer);
+window.addEventListener('resize', fitRenderer);
+fitRenderer();
 
 // ===== MOTION CORE BEGIN (verify/verify.js extracts and runs this block: keep it free of DOM and rendering) =====
 // One continuous, physically-driven motion per mode. The skier is a point sliding without friction
@@ -1778,10 +1825,11 @@ function applyLanguage(lang){
   document.getElementById('grabLabel').textContent = S('grabSelect');
   document.getElementById('legendTip').textContent = S('skiTip');
   document.getElementById('legendFront').textContent = S('skierFront');
-  document.getElementById('legendControls').textContent = S('controls');
+  document.getElementById('legendControls').textContent = S(coarseMQ.matches ? 'controlsTouch' : 'controls');
   document.getElementById('speedLabel').textContent = S('speed');
   document.getElementById('resetView').title = S('resetTitle');
   document.querySelector('.rules').innerHTML = lang==='en' ? RULES_EN : RULES_KO;
+  if(narrowMQ.matches) document.querySelectorAll('.rules details').forEach(d=>{ d.open = false; }); // phone: the long rule text starts folded
   document.querySelector('footer').textContent = S('footer');
   document.getElementById('lang-ko').classList.toggle('active', lang==='ko');
   document.getElementById('lang-en').classList.toggle('active', lang==='en');
@@ -1876,9 +1924,15 @@ let drag = false, dragBtn = 0, px = 0, py = 0;
 const cv = renderer.domElement;
 cv.style.cursor = 'grab'; cv.style.touchAction = 'none';
 cv.addEventListener('contextmenu', e=>e.preventDefault());
-cv.addEventListener('pointerdown', e=>{drag=true; dragBtn=e.button; px=e.clientX; py=e.clientY; cv.setPointerCapture(e.pointerId);});
+// One pointer rotates (or pans, with the right button or Shift). A second finger turns the gesture
+// into the pinch below, and the rotation stays off until every finger has lifted.
+const ptrs = new Set();
+cv.addEventListener('pointerdown', e=>{
+  ptrs.add(e.pointerId); drag = ptrs.size===1; dragBtn=e.button; px=e.clientX; py=e.clientY;
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+});
 function panBy(dxPix, dyPix){
-  const R = (mode==='pipe' ? camR*2.6 : camR*1.85) * zoomK;
+  const R = camDist();
   const scale = R*0.0022;
   const rightVec = new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   const upVec = new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
@@ -1887,13 +1941,15 @@ function panBy(dxPix, dyPix){
   panZ += (-rightVec.z*dxPix + upVec.z*dyPix)*scale;
 }
 cv.addEventListener('pointermove', e=>{
-  if(!drag) return;
+  if(!drag || ptrs.size!==1) return;
   const dx = e.clientX-px, dy = e.clientY-py;
   if(dragBtn===2 || e.shiftKey){ panBy(dx, dy); }
   else { camTheta -= dx*0.008; camPhi = Math.min(1.5, Math.max(0.3, camPhi-dy*0.006)); }
   px=e.clientX; py=e.clientY; setCam(); updatePipeVisibility();
 });
-cv.addEventListener('pointerup', ()=>{drag=false;});
+const endPointer = e=>{ ptrs.delete(e.pointerId); drag = false; };
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('wheel', e=>{
   e.preventDefault();
   zoomK = Math.min(2.5, Math.max(0.35, zoomK * (1 + e.deltaY*0.001)));
